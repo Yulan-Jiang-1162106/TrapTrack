@@ -1,0 +1,488 @@
+<!-- new add by frank -->
+
+{% extends "userbase.html" %}
+{% block title %}Create Trap{% endblock %}
+{% set active_page = 'lines' %}
+
+{% block content %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+
+{# delete popup add down arrow #}
+{#
+<style>
+.form-select {
+    appearance: auto;
+    -webkit-appearance: menulist;
+    -moz-appearance: menulist;
+}
+</style>
+#}
+
+<section class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            {% if selected_line %}
+                <h1 class="mb-1">Create New Trap for {{ selected_line.line_name }}</h1>
+                <p class="text-muted mb-0">Add a trap to this line by selecting its map location.</p>
+            {% else %}
+                <h1 class="mb-1">Create Trap</h1>
+                <p class="text-muted mb-0">Add a trap to a line by selecting its map location.</p>
+            {% endif %}
+        </div>
+        <div>
+            {% if selected_line %}
+            <a href="{{ url_for('admin_lines.admin_line_detail', line_id=selected_line.line_id) }}"
+               class="btn btn-outline-secondary">
+                Back to Line
+            </a>
+            {% else %}
+            <a href="{{ url_for('admin_lines.admin_lines_list') }}"
+               class="btn btn-outline-secondary">
+                Back to Lines
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <form method="post">
+        <div class="row g-4">
+            <div class="col-lg-4">
+
+                {#hide trap code#}
+                {#
+                <div class="mb-3">
+                    <label class="form-label">Trap Code</label>
+                    <input type="text"
+                        name="trap_code"
+                        class="form-control"
+                        value="{{ suggested_trap_code or '' }}"
+                        readonly>
+                    <div class="form-text">
+                        Trap code is generated automatically from the line name and next available number.
+                    </div>
+                </div>
+                #}
+
+
+                <div class="mb-3">
+                    <label class="form-label">Trap Type</label>
+                    <select name="trap_type_id" class="form-select" required>
+                        <option value="">Select trap type</option>
+                        {% for trap_type in trap_types %}
+                        <option value="{{ trap_type.trap_type_id }}"
+                            {% if form_data and form_data.trap_type_id|string == trap_type.trap_type_id|string %}selected{% endif %}>
+                            {{ trap_type.trap_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Line</label>
+                        <div class="mb-3">
+
+
+                        <input
+                        class="form-control"
+                        value="{{ selected_line.line_name }}"
+                        readonly>
+
+                        <input
+                        type="hidden"
+                        name="line_id"
+                        value="{{ selected_line.line_id }}">
+
+                        </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Latitude</label>
+                    <input type="text" name="latitude" id="latitude" class="form-control"
+                        value="{{ form_data.latitude if form_data else '' }}" required>
+
+
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Longitude</label>
+                    <input type="text" name="longitude" id="longitude" class="form-control"
+                        value="{{ form_data.longitude if form_data else '' }}" required>                </div>
+
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Create Trap</button>
+
+                    {% if selected_line %}
+                    <a href="{{ url_for('admin_lines.admin_line_detail', line_id=selected_line.line_id) }}"
+                    class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                    {% else %}
+                    <a href="{{ url_for('admin_lines.admin_lines_list') }}"
+                    class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                    {% endif %}
+                </div>
+
+
+
+            </div>
+
+            <div class="col-lg-8">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <div id="map" style="height: 620px; border-radius: 12px;"></div>
+                        <div class="small text-muted mt-2">
+                            Click on the map to place the trap marker.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</section>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+{#add trap limit#}
+<script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
+
+{#create new marker with red#}
+<script>
+    let existingTrapIcon = new L.Icon({
+
+        iconUrl:
+        "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-blue.png",
+
+        shadowUrl:
+        "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+
+        iconSize:[25,41],
+        iconAnchor:[12,41],
+        popupAnchor:[1,-34],
+        shadowSize:[41,41]
+
+    });
+    
+{#create new marker with red#}
+    let newTrapIcon = new L.Icon({
+
+        iconUrl:
+        "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png",
+
+        shadowUrl:
+        "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+
+        iconSize:[25,41],
+        iconAnchor:[12,41],
+        popupAnchor:[1,-34],
+        shadowSize:[41,41]
+
+    });
+
+
+    const selectedLineData = JSON.parse('{{ (selected_line if selected_line else none) | tojson | safe }}');
+    const existingTraps = JSON.parse('{{ (existing_traps if existing_traps else []) | tojson | safe }}');
+
+    const map = L.map('map').setView([-41.2865, 174.7762], 13);
+
+    {#changed add satellite#}
+    const normalLayer = L.tileLayer(
+        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap'
+        }
+    );
+
+    // 
+    const satelliteLayer = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        {
+            maxZoom: 19,
+            attribution: 'Tiles © Esri'
+        }
+    );
+
+    // 
+    normalLayer.addTo(map);
+
+    L.control.layers(
+        {
+            "Map": normalLayer,
+            "Satellite": satelliteLayer
+        },
+        null,
+        {
+            position: 'topright'
+        }
+    ).addTo(map);
+
+    let boundaryLayer = null;
+    let trackLayer = null;
+    let trapMarker = null;
+    let existingTrapLayer = L.featureGroup().addTo(map);
+
+    const boundaryData = selectedLineData && selectedLineData.boundary_geojson
+        ? selectedLineData.boundary_geojson
+        : null;
+
+    const trackData = selectedLineData && selectedLineData.track_geojson
+        ? selectedLineData.track_geojson
+        : null;
+
+    if (boundaryData) {
+        boundaryLayer = L.geoJSON(boundaryData, {
+            style: {
+                weight: 2,
+                fillOpacity: 0.15
+            }
+        }).addTo(map);
+    }
+
+    if (trackData) {
+        trackLayer = L.geoJSON(trackData, {
+            style: {
+                color:"#e03131",   // ← change track colour with red
+                weight: 4
+            }
+        }).addTo(map);
+    }
+
+    if (existingTraps && existingTraps.length > 0) {
+        existingTraps.forEach(function(trap) {
+            if (trap.latitude !== null && trap.longitude !== null) {
+                L.marker([trap.latitude, trap.longitude])
+                    .addTo(existingTrapLayer)
+                    .bindPopup(
+                        `<strong>${trap.trap_code || 'Trap'}</strong><br>` +
+                        `Type: ${trap.trap_type || '—'}`
+                    );
+            }
+        });
+    }
+
+    function zoomToLine() {
+        let bounds = null;
+
+        if (boundaryLayer) {
+            bounds = boundaryLayer.getBounds();
+        }
+
+        if (trackLayer) {
+            if (bounds) {
+                bounds.extend(trackLayer.getBounds());
+            } else {
+                bounds = trackLayer.getBounds();
+            }
+        }
+
+        if (existingTrapLayer.getLayers().length > 0) {
+            if (bounds) {
+                bounds.extend(existingTrapLayer.getBounds());
+            } else {
+                bounds = existingTrapLayer.getBounds();
+            }
+        }
+
+        if (bounds && bounds.isValid()) {
+            map.fitBounds(bounds, { padding: [20, 20] });
+        }
+    }
+
+
+
+    {# click on map limited #}
+    {#
+    map.on('click', function(e) {
+
+        const lat = e.latlng.lat;
+        const lng = e.latlng.lng;
+
+        if (boundaryData) {
+
+            const point = turf.point([lng, lat]);
+
+            const inside = turf.booleanPointInPolygon(
+                point,
+                boundaryData
+            );
+
+            if (!inside) {
+
+                alert("Trap must be placed inside the line boundary.");
+
+                return;
+            }
+        }
+
+        // delete old marker
+        if (trapMarker) {
+            map.removeLayer(trapMarker);
+        }
+
+        // create new marker with red
+        trapMarker = L.marker([lat, lng], {
+
+            draggable:true,
+            icon:newTrapIcon
+
+        }).addTo(map);
+
+        updateLatLng(lat,lng);
+
+        // Continue checking whether it is inside the polygon after dragging
+        trapMarker.on('dragend', function(event){
+
+            const pos = event.target.getLatLng();
+
+            if (boundaryData){
+
+                const draggedPoint = turf.point([pos.lng,pos.lat]);
+
+                const insideDragged = turf.booleanPointInPolygon(
+                    draggedPoint,
+                    boundaryData
+                );
+
+                if (!insideDragged){
+
+                    alert("Trap must stay inside the boundary.");
+
+                    event.target.setLatLng([lat,lng]);
+
+                    updateLatLng(lat,lng);
+
+                    return;
+                }
+            }
+
+            updateLatLng(pos.lat,pos.lng);
+
+        });
+
+    });
+    #}
+
+
+    map.on('click', function(e) {
+        const lat = e.latlng.lat;
+        const lng = e.latlng.lng;
+
+{#solve bug once input coordinate outside boundary lock the website#}
+        if (!isPointInsideBoundary(lat, lng)) {
+            alert("Trap must be placed inside the line boundary.");
+
+            if (trapMarker) {
+                const oldPos = trapMarker.getLatLng();
+                updateLatLng(oldPos.lat, oldPos.lng);
+            } else {
+                document.getElementById('latitude').value = "";
+                document.getElementById('longitude').value = "";
+            }
+
+            return;
+        }
+
+        placeOrMoveTrapMarker(lat, lng);
+    });
+
+    {# click on map limited #}
+    function updateLatLng(lat,lng){
+
+        document.getElementById('latitude').value =
+            lat.toFixed(6);
+
+        document.getElementById('longitude').value =
+            lng.toFixed(6);
+
+    }
+
+  {# add three function to update the marker based on the input box #}
+    function isPointInsideBoundary(lat, lng) {
+    if (!boundaryData) {
+        return true;
+    }
+
+    const point = turf.point([lng, lat]);
+    return turf.booleanPointInPolygon(point, boundaryData);
+    }
+
+    function placeOrMoveTrapMarker(lat, lng) {
+        if (trapMarker) {
+            trapMarker.setLatLng([lat, lng]);
+        } else {
+            trapMarker = L.marker([lat, lng], {
+                draggable: true,
+                icon: newTrapIcon
+            }).addTo(map);
+
+            trapMarker.on('dragend', function(event) {
+                const pos = event.target.getLatLng();
+
+                if (!isPointInsideBoundary(pos.lat, pos.lng)) {
+                    alert("Trap must stay inside the boundary.");
+                    const oldLat = parseFloat(document.getElementById('latitude').value);
+                    const oldLng = parseFloat(document.getElementById('longitude').value);
+                    event.target.setLatLng([oldLat, oldLng]);
+                    return;
+                }
+
+                updateLatLng(pos.lat, pos.lng);
+            });
+        }
+
+        updateLatLng(lat, lng);
+        map.panTo([lat, lng]);
+    }
+
+    function handleCoordinateInput() {
+        const latValue = document.getElementById('latitude').value.trim();
+        const lngValue = document.getElementById('longitude').value.trim();
+
+        if (latValue === "" || lngValue === "") {
+            return;
+        }
+
+        const lat = parseFloat(latValue);
+        const lng = parseFloat(lngValue);
+
+        if (Number.isNaN(lat) || Number.isNaN(lng)) {
+            alert("Please enter valid numeric latitude and longitude.");
+            return;
+        }
+
+        if (!isPointInsideBoundary(lat, lng)) {
+            alert("Trap must be placed inside the line boundary.");
+
+            if (trapMarker) {
+                const oldPos = trapMarker.getLatLng();
+                updateLatLng(oldPos.lat, oldPos.lng);
+            } else {
+                document.getElementById('latitude').value = "";
+                document.getElementById('longitude').value = "";
+            }
+
+            return;
+        }
+
+
+        if (!isPointInsideBoundary(lat, lng)) {
+            alert("Trap must be placed inside the line boundary.");
+            return;
+        }
+
+        placeOrMoveTrapMarker(lat, lng);
+    }
+
+    {#document.getElementById('latitude').addEventListener('blur', handleCoordinateInput);
+    document.getElementById('longitude').addEventListener('blur', handleCoordinateInput);#}
+
+    {#solve bug once input coordinate outside boundary lock the website#}
+    document.getElementById('latitude').addEventListener('change', handleCoordinateInput);
+    document.getElementById('longitude').addEventListener('change', handleCoordinateInput);
+    zoomToLine();
+</script>
+{% endblock %}

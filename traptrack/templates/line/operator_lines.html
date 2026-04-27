@@ -1,0 +1,297 @@
+<!--unity the stytle -->
+{% extends "userbase.html" %}
+{% block title %}Lines{% endblock %}
+{% set active_page = 'lines' %}
+
+{% block content %}
+<section class="page-shell">
+    <div class="container">
+        <div class="page-topbar">
+            <div>
+                <h1 class="page-title">Lines</h1>
+                <p class="section-text mb-0">
+                    Browse all lines.
+                </p>
+            </div>
+            <div class="d-flex gap-2">
+
+            </div>
+        </div>
+
+        {#add filter for operator#}
+        <section class="panel section-gap">
+            <div class="panel-header">
+                <h2 class="section-title">Filters</h2>
+                <p class="section-text">
+                    Narrow lines by line name, operator, creator, or active status.
+
+            </div>
+
+            {#change to add status filter#}
+            <div class="panel-body pt-0">
+                <form method="get"
+                    action="{{ url_for('operator.operator_lines') }}"
+                    class="row g-3 align-items-end filter-row">
+
+                    <div class="col-lg-3">
+                        <label class="form-label">Line Name</label>
+                        <select class="form-select" name="line_name_select">
+                            <option value="">All Lines</option>
+                            {% for item in line_name_options %}
+                                <option value="{{ item.line_name }}"
+                                    {% if line_name_select_filter == item.line_name %}selected{% endif %}>
+                                    {{ item.line_name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-lg-2">
+                        <label class="form-label">Operators</label>
+                        <select class="form-select" name="operator_select">
+                            <option value="">All Operators</option>
+                            {% for item in operator_options %}
+                                <option value="{{ item.user_id }}"
+                                    {% if operator_select_filter == item.user_id|string %}selected{% endif %}>
+                                    {{ item.full_name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-lg-2">
+                        <label class="form-label">Created By</label>
+                        <select class="form-select" name="created_by_select">
+                            <option value="">All Creators</option>
+                            {% for item in creator_options %}
+                                <option value="{{ item.user_id }}"
+                                    {% if created_by_select_filter == item.user_id|string %}selected{% endif %}>
+                                    {{ item.full_name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-lg-2">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" name="status">
+                            <option value="">All Status</option>
+                            <option value="active" {% if status_filter == 'active' %}selected{% endif %}>
+                                Active
+                            </option>
+                            <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>
+                                Retired
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-lg-3 d-flex align-items-end">
+                        <div class="filter-actions filter-actions-centered">
+                            <button class="btn filter-btn btn-apply" type="submit">
+                                Apply
+                            </button>
+                            <a class="btn filter-btn btn-reset"
+                            href="{{ url_for('operator.operator_lines') }}">
+                                Reset
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+        </section>
+
+
+    
+
+
+
+        <section class="panel section-gap">
+
+            <div class="panel-header">
+
+                <h2 class="section-title">
+                    Available Lines 
+                </h2>
+
+                <p class="section-text">
+                    Operators can view all lines and top lines assigned to you.
+                </p>
+
+            </div>
+
+            <div class="panel-body">
+
+                {% if lines and lines|length > 0 %}
+
+                <div class="table-wrap">
+
+                    <table class="table record-table align-middle mb-0">
+
+                        <thead>
+
+                            <tr>
+
+                                <th style="width:80px;">
+                                    ID
+                                </th>
+
+                                <th style="min-width:160px;">
+                                    Line Name
+                                </th>
+
+                                <th style="min-width:160px;">
+                                    Description
+                                </th>
+
+                                <th style="min-width:160px;">
+                                    Operators
+                                </th>
+
+                                <th style="min-width:150px;">
+                                    Created By
+                                </th>
+
+
+                                <th style="min-width:130px;">
+                                    Created Time
+                                </th>
+
+                                <th class="text-center" style="min-width:100px;">
+                                    Status
+                                </th>
+                                <th class="text-center" style="min-width:170px;">Actions</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                        {% for line in lines %}
+
+                            <tr>
+
+                                <td class="id-muted">
+                                    {{ line.line_id }}
+                                </td>
+
+                                {#
+                                <td>
+
+                                    <div class="name">
+
+     
+                                        <a href="{{ url_for('operator.operator_line_detail',
+                                                            line_id=line.line_id) }}"
+                                        class="{% if line.is_mine %}text-danger fw-semibold{% endif %}">
+                                            {{ line.line_name }}
+                                        </a>
+
+                                    </div>
+
+                                </td>
+                                #}
+
+                                <td 
+                                class="id-muted">
+                                {#class="{% if line.is_mine %}text-danger id-muted{% else %}id-muted{% endif %}">#}
+                                            {{ line.line_name }}
+                            
+                                </td>
+
+                                <td class="subtext">
+
+                                    {{ line.description or 'No description' }}
+
+                                </td>
+                                <!--solve too many name not been displayed-->
+                                <td>
+                                    {% if line.operator_names %}
+                                        {% set operator_list = line.operator_names.split(', ') %}
+                                        <div class="subtext" title="{{ line.operator_names }}">
+                                            {% if operator_list|length <= 2 %}
+                                                {{ line.operator_names }}
+                                            {% else %}
+                                                {{ operator_list[0] }}, {{ operator_list[1] }}
+                                                <span class="text-muted">+{{ operator_list|length - 2 }} more</span>
+                                            {% endif %}
+                                        </div>
+                                    {% else %}
+                                        <span class="text-muted">No operators</span>
+                                    {% endif %}
+                                </td>
+
+                                <td class="subtext">
+
+                                    {{ line.created_by_name or '—' }}
+
+                                </td>
+                                <td class="subtext">
+
+                                    {% if line.created_at %}
+                                        {{ line.created_at.strftime('%d/%m/%Y %H:%M') }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+
+                                </td>
+                                <td>
+
+                                    {% if line.active %}
+
+                                        <span class="badge-soft badge-active">
+                                            Active
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="badge-soft badge-inactive">
+                                            Retired
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                            {#add view button#}
+                            <td class="text-end">
+
+                                <div class="d-flex justify-content-center gap-2">
+
+                                    <a href="{{ url_for('operator.operator_line_detail',
+                                                        line_id=line.line_id) }}"
+                                    class="btn btn-outline-secondary btn-sm">                                  
+                                    {#class="btn btn-outline-secondary btn-sm {% if line.is_mine %}text-danger{% endif %}"> #}
+                                  
+                                    View
+                                    </a>
+                                    
+                                </div>    
+                            </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                {% else %}
+
+                <div class="empty-state">
+                    No lines found. Try adjusting your filters.
+                </div>
+
+                {% endif %}
+
+            </div>
+
+        </section>
+
+    </div>
+
+</section>
+{% endblock %}

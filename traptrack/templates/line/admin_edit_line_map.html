@@ -1,0 +1,358 @@
+{% extends "userbase.html" %}
+{% block title %}Edit Line{% endblock %}
+{% set active_page = 'lines' %}
+
+{% block content %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css">
+
+<section class="container py-4">
+    <h1>Edit Line</h1>
+
+    {% if line %}
+    <form method="post" onsubmit="return validateLineInsideBoundary();">
+        <div class="row g-4">       
+            <div class="col-lg-4">
+                <div class="mb-3">
+                    <label class="form-label">Line Name</label>
+                    <input type="text" name="line_name" class="form-control" value="{{ line.line_name }}" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Line Type</label>
+                    <input type="text" class="form-control" value="{{ line.line_type }}" readonly>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Description</label>
+                    <textarea name="description" class="form-control" rows="4">{{ line.description or '' }}</textarea>
+                </div>
+
+                <input type="hidden" name="boundary_geojson" id="boundary_geojson">
+                <input type="hidden" name="track_geojson" id="track_geojson">
+                <input type="hidden" name="center_latitude" id="center_latitude">
+                <input type="hidden" name="center_longitude" id="center_longitude">
+
+                {#prevent delete boundary and line#}
+                <button type="submit" id="save-line-btn" class="btn btn-primary">Save Changes</button>
+                <a href="{{ url_for('admin_lines.admin_line_detail', line_id=line.line_id) }}" class="btn btn-outline-secondary">Cancel</a>
+                <div id="draw-warning" class="alert alert-warning mt-3 mb-0" style="display:none;">
+                    Boundary and track are required. Please keep both on the map before saving.
+                </div>
+
+            </div>
+
+            <div class="col-lg-8">
+                <div id="map" style="height: 600px; border-radius: 12px;"></div>
+                <div class="small text-muted mt-2">
+                    Edit the boundary polygon and track polyline, then save changes.
+                </div>
+            </div>
+        </div>
+    </form>
+    {% else %}
+        <div class="alert alert-danger">Line not found.</div>
+    {% endif %}
+</section>
+
+{% if line %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
+
+<script>
+    const boundaryData = JSON.parse('{{ (line.boundary_geojson if line and line.boundary_geojson else none) | tojson | safe }}');
+    const trackData = JSON.parse('{{ (line.track_geojson if line and line.track_geojson else none) | tojson | safe }}');
+    const trapsData = JSON.parse('{{ (traps if traps else []) | tojson | safe }}');
+{#add no changes after save#}
+    const originalLineName = "{{ line.line_name|e }}";
+    const originalDescription = "{{ (line.description or '')|e }}";
+    let originalBoundary = "";
+    let originalTrack = "";
+
+
+
+    const map = L.map('map').setView([-41.2865, 174.7762], 13);
+
+    // added satellite   === Base layers ===
+    const streetLayer = L.tileLayer(
+        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap'
+        }
+    );
+
+    const satelliteLayer = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        {
+            maxZoom: 19,
+            attribution: 'Tiles &copy; Esri'
+        }
+    );
+
+    // 
+    streetLayer.addTo(map);
+
+    // 
+    L.control.layers(
+        {
+            "Street": streetLayer,
+            "Satellite": satelliteLayer
+        },
+        null,
+        {
+            position: 'topright'
+        }
+    ).addTo(map);
+
+    const drawnItems = new L.FeatureGroup();
+    map.addLayer(drawnItems);
+
+    let boundaryLayer = null;
+    let trackLayer = null;
+    let trapLayerGroup = L.featureGroup().addTo(map);
+
+    if (boundaryData) {
+        boundaryLayer = L.geoJSON(boundaryData).getLayers()[0];
+        drawnItems.addLayer(boundaryLayer);
+    }
+
+    if (trackData) {
+
+        trackLayer = L.geoJSON(trackData,{
+            style:{
+                color:"#e03131",
+                weight:4,
+                opacity:0.9
+            }
+        }).getLayers()[0];
+
+        drawnItems.addLayer(trackLayer);
+
+    }
+
+    if (trapsData && trapsData.length > 0) {
+        trapsData.forEach(function(trap) {
+            if (trap.latitude !== null && trap.longitude !== null) {
+                L.marker([trap.latitude, trap.longitude])
+                    .addTo(trapLayerGroup)
+                    .bindPopup(
+                        `<strong>${trap.trap_code || 'Trap'}</strong><br>` +
+                        `Type: ${trap.trap_type || '—'}`
+                    );
+            }
+        });
+    }
+
+  const drawControl = new L.Control.Draw({
+    draw: {
+        polygon: true,
+
+        polyline: {
+            shapeOptions: {
+                color: "#e03131",
+                weight: 4
+            }
+        },
+
+        rectangle: false,
+        circle: false,
+        marker: false,
+        circlemarker: false
+    },
+    edit: {
+        featureGroup: drawnItems
+    }
+});
+
+    map.addControl(drawControl);
+
+
+{#prevent delete boundary and line#}
+    function updateSaveButtonState() {
+        const saveBtn = document.getElementById('save-line-btn');
+        const warning = document.getElementById('draw-warning');
+
+        const hasBoundary = !!boundaryLayer;
+        const hasTrack = !!trackLayer;
+
+        if (hasBoundary && hasTrack) {
+            saveBtn.disabled = false;
+            warning.style.display = 'none';
+        } else {
+            saveBtn.disabled = true;
+            warning.style.display = 'block';
+        }
+    }
+
+
+    function syncHiddenFields() {
+        document.getElementById('boundary_geojson').value =
+            boundaryLayer ? JSON.stringify(boundaryLayer.toGeoJSON().geometry) : '';
+
+        document.getElementById('track_geojson').value =
+            trackLayer ? JSON.stringify(trackLayer.toGeoJSON().geometry) : '';
+
+        let center = null;
+        if (boundaryLayer) {
+            center = boundaryLayer.getBounds().getCenter();
+        } else if (trackLayer) {
+            center = trackLayer.getBounds().getCenter();
+        } else if (trapLayerGroup.getLayers().length > 0) {
+            center = trapLayerGroup.getBounds().getCenter();
+        }
+
+        document.getElementById('center_latitude').value = center ? center.lat.toFixed(6) : '';
+        document.getElementById('center_longitude').value = center ? center.lng.toFixed(6) : '';
+        
+        updateSaveButtonState();//{#prevent delete boundary and line#}
+
+
+    }
+{#limit trap and line both must in the boundary#}
+    function validateLineInsideBoundary() {
+        if (!boundaryLayer || !trackLayer) {
+            alert("Boundary and track are required. Please keep both on the map before saving.");
+            return false;
+        }
+
+        syncHiddenFields();
+
+        const boundaryGeometry = boundaryLayer.toGeoJSON().geometry;
+        const trackGeometry = trackLayer.toGeoJSON().geometry;
+
+        const boundary = turf.polygon(boundaryGeometry.coordinates);
+        const track = turf.lineString(trackGeometry.coordinates);
+
+        // 1. Check track inside boundary
+        const isTrackInside = turf.booleanWithin(track, boundary);
+
+        if (!isTrackInside) {
+            alert("The track line must be inside the boundary polygon.");
+            return false;
+        }
+
+        // 2. Check all traps inside boundary
+        if (trapsData && trapsData.length > 0) {
+            for (const trap of trapsData) {
+                if (trap.latitude === null || trap.longitude === null) {
+                    continue;
+                }
+
+                const trapPoint = turf.point([
+                    Number(trap.longitude),
+                    Number(trap.latitude)
+                ]);
+
+                const isTrapInside =
+                    turf.booleanPointInPolygon(trapPoint, boundary);
+
+                if (!isTrapInside) {
+                    alert(
+                        "All traps must be inside the boundary polygon.\n\n" +
+                        "Trap outside boundary: " + (trap.trap_code || "Unknown trap")
+                    );
+                    return false;
+                }
+            }
+        }
+
+    {#add no changes#}
+        const currentLineName = document.querySelector('input[name="line_name"]').value.trim();
+        const currentDescription = document.querySelector('textarea[name="description"]').value.trim();
+
+        syncHiddenFields();
+
+        const currentBoundary = document.getElementById('boundary_geojson').value;
+        const currentTrack = document.getElementById('track_geojson').value;
+
+
+        if (
+            currentLineName === originalLineName.trim() &&
+            currentDescription === originalDescription.trim() &&
+            currentBoundary === originalBoundary &&
+            currentTrack === originalTrack
+        ) {
+            alert("No changes detected.");
+            return false;
+        }
+
+        return true;
+    }
+
+
+    map.on(L.Draw.Event.CREATED, function (e) {
+        const layer = e.layer;
+        const type = e.layerType;
+
+        if (type === 'polygon') {
+            if (boundaryLayer) {
+                drawnItems.removeLayer(boundaryLayer);
+            }
+            boundaryLayer = layer;
+            drawnItems.addLayer(boundaryLayer);
+        }
+
+        if (type === 'polyline') {
+            if (trackLayer) {
+                drawnItems.removeLayer(trackLayer);
+            }
+            trackLayer = layer;
+            drawnItems.addLayer(trackLayer);
+        }
+
+        syncHiddenFields();
+    });
+
+    map.on('draw:edited', syncHiddenFields);
+
+    map.on('draw:deleted', function () {
+        boundaryLayer = null;
+        trackLayer = null;
+
+        drawnItems.eachLayer(function(layer) {
+            if (layer instanceof L.Polygon) boundaryLayer = layer;
+            if (layer instanceof L.Polyline && !(layer instanceof L.Polygon)) trackLayer = layer;
+        });
+
+        syncHiddenFields();
+    });
+
+    function zoomInitialView() {
+        if (boundaryLayer || trackLayer) {
+            let bounds = null;
+
+            if (boundaryLayer) {
+                bounds = boundaryLayer.getBounds();
+            }
+
+            if (trackLayer) {
+                if (bounds) {
+                    bounds.extend(trackLayer.getBounds());
+                } else {
+                    bounds = trackLayer.getBounds();
+                }
+            }
+
+            if (bounds && bounds.isValid()) {
+                map.fitBounds(bounds, { padding: [20, 20] });
+                return;
+            }
+        }
+
+        if (trapLayerGroup.getLayers().length > 0) {
+            map.fitBounds(trapLayerGroup.getBounds(), { padding: [20, 20] });
+        }
+    }
+{#add no change after save#}
+    syncHiddenFields();
+
+    originalBoundary = document.getElementById('boundary_geojson').value;
+    originalTrack = document.getElementById('track_geojson').value;
+
+    zoomInitialView();
+
+</script>
+{% endif %}
+{% endblock %}

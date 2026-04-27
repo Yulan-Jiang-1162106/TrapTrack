@@ -1,0 +1,442 @@
+{% extends "userbase.html" %}
+{% block title %}Observer Home{% endblock %}
+{% set active_page = 'home' %}
+
+{% block content %}
+<style>
+    .page-shell{
+        padding: 20px 0 28px;
+        background: #eef2ef;
+    }
+
+    .section-gap{
+        margin-bottom: 18px;
+    }
+
+    .page-topbar{
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+
+    .page-title{
+        margin: 0;
+        font-size: 1.65rem;
+        font-weight: 850;
+        color: #22312c;
+        letter-spacing: .1px;
+    }
+
+    .page-subtitle{
+        margin-top: 4px;
+        color: #5f6e68;
+        font-size: .95rem;
+    }
+
+    .panel{
+        background: #fafcfa;
+        border: 1px solid #c9d4ce;
+        border-radius: 18px;
+        box-shadow: 0 4px 14px rgba(34, 49, 44, 0.04);
+    }
+
+    .panel-header{
+        padding: 20px 22px 10px;
+    }
+
+    .panel-body{
+        padding: 0 22px 20px;
+    }
+
+    .section-title{
+        margin: 0;
+        font-size: 1.08rem;
+        font-weight: 800;
+        color: #22312c;
+    }
+
+    .section-text{
+        margin: 8px 0 0;
+        color: #5f6e68;
+        font-size: .95rem;
+        line-height: 1.45;
+    }
+
+    .eco-pills{
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+    }
+
+    .eco-pill{
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: .38rem .75rem;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: .84rem;
+        background: #e4eeea;
+        border: 1px solid #c9d4ce;
+        color: #2e5d50;
+    }
+
+    .eco-actions{
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .eco-btn-main{
+        min-height: 42px;
+        border-radius: 10px;
+        border: 1px solid #2e5d50;
+        background: #2e5d50;
+        color: #fff;
+        font-weight: 700;
+        padding: 0 16px;
+    }
+
+    .eco-btn-main:hover{
+        background: #244a40;
+        border-color: #244a40;
+        color: #fff;
+    }
+
+    .eco-btn-soft{
+        min-height: 42px;
+        border-radius: 10px;
+        border: 1px solid #d3c6bf;
+        background: #fbfaf8;
+        color: #8b7568;
+        font-weight: 700;
+        padding: 0 16px;
+    }
+
+    .eco-btn-soft:hover{
+        background: #f3eeea;
+        border-color: #bfaea4;
+        color: #6f5d53;
+    }
+
+    .kpi-card{
+        background: #fafcfa;
+        border: 1px solid #d9e2dc;
+        border-radius: 16px;
+        box-shadow: 0 4px 14px rgba(34, 49, 44, 0.04);
+        height: 100%;
+    }
+
+    .kpi-card .card-body{
+        padding: 18px 20px;
+    }
+
+    .kpi-label{
+        color: #5f6e68;
+        font-size: .95rem;
+        margin-bottom: 6px;
+    }
+
+    .kpi-value{
+        font-size: 2.2rem;
+        font-weight: 500;
+        line-height: 1;
+        color: #1b2521;
+        margin-bottom: 8px;
+    }
+
+    .kpi-note{
+        color: #64716b;
+        font-size: .92rem;
+        line-height: 1.35;
+    }
+
+    .kpi-icon{
+        width: 42px;
+        height: 42px;
+        border-radius: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #e4eeea;
+        border: 1px solid #c9d4ce;
+        font-size: 20px;
+        flex-shrink: 0;
+    }
+
+    .eco-muted-link{
+        color: #2e5d50;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .eco-muted-link:hover{
+        color: #244a40;
+        text-decoration: underline;
+    }
+
+    .record-item{
+        border: 1px solid #dde5e0;
+        border-radius: 14px;
+        background: #fff;
+        padding: 14px 16px;
+    }
+
+    .record-title{
+        font-weight: 800;
+        color: #1b2521;
+        margin-bottom: 4px;
+    }
+
+    .record-meta{
+        color: #64716b;
+        font-size: .92rem;
+        line-height: 1.4;
+    }
+
+    .summary-item{
+        border: 1px solid #dde5e0;
+        border-radius: 14px;
+        background: #fff;
+        padding: 16px;
+    }
+
+    .summary-title{
+        font-weight: 800;
+        color: #1b2521;
+        margin-bottom: 6px;
+    }
+
+    .summary-text{
+        color: #64716b;
+        font-size: .92rem;
+        line-height: 1.45;
+        margin-bottom: 12px;
+    }
+
+    .summary-badge{
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 38px;
+        height: 26px;
+        padding: 0 10px;
+        border-radius: 8px;
+        background: #1f6fff;
+        color: #fff;
+        font-size: .9rem;
+        font-weight: 700;
+    }
+
+    .tip-bar{
+        background: #e4eeea;
+        border: 1px solid #c9d4ce;
+        color: #244a40;
+        border-radius: 14px;
+        padding: 14px 16px;
+    }
+
+    .tip-bar .tip-title{
+        font-weight: 800;
+        margin-bottom: 2px;
+    }
+
+    @media (max-width: 991.98px){
+        .page-topbar{
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .panel-header{
+            padding: 16px 18px 8px;
+        }
+
+        .panel-body{
+            padding: 0 18px 16px;
+        }
+    }
+</style>
+
+<section class="page-shell">
+    <div class="container">
+
+        <div class="page-topbar">
+            <div>
+                <h1 class="page-title">Home</h1>
+                <div class="page-subtitle">
+                    Kia ora, {{ session.get('username') or 'Observer' }}. View trap lines, records, and project summaries from one place.
+                </div>
+                <div class="eco-pills">
+                    <span class="eco-pill">🪤 TrapTrack</span>
+                    <span class="eco-pill">📍 Trap lines</span>
+                    <span class="eco-pill">📊 Reports & summaries</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 g-md-4 section-gap">
+            <div class="col-12 col-md-6 col-lg-3">
+                <div class="kpi-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="kpi-label">Trap lines</div>
+                                <div class="kpi-value">{{ stats.total_lines or 0 }}</div>
+                                <div class="kpi-note">Lines available to view</div>
+                            </div>
+                            <div class="kpi-icon">📍</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-lg-3">
+                <div class="kpi-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="kpi-label">Traps</div>
+                                <div class="kpi-value">{{ stats.total_traps or 0 }}</div>
+                                <div class="kpi-note">Trap locations recorded</div>
+                            </div>
+                            <div class="kpi-icon">🪤</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-lg-3">
+                <div class="kpi-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="kpi-label">Catch records</div>
+                                <div class="kpi-value">{{ stats.total_records or 0 }}</div>
+                                <div class="kpi-note">Records currently available</div>
+                            </div>
+                            <div class="kpi-icon">📝</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-lg-3">
+                <div class="kpi-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div style="min-width: 0;">
+                                <div class="kpi-label">Profile</div>
+                                <div class="kpi-value">{{ profile_progress or 0 }}%</div>
+                                <div class="progress mt-2" style="height: 8px;">
+                                    <div class="progress-bar bg-success" role="progressbar" style="width: {{ profile_progress or 0 }}%;"></div>
+                                </div>
+                                <div class="kpi-note mt-2">
+                                    <a class="eco-muted-link" href="{{ url_for('profile') }}">Complete your profile →</a>
+                                </div>
+                            </div>
+                            <div class="kpi-icon">👤</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 g-md-4">
+            <div class="col-12 col-lg-7">
+                <section class="panel h-100">
+                    <div class="panel-header d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <h2 class="section-title">Recent trap catch records</h2>
+                        </div>
+                    </div>
+
+                    <div class="panel-body">
+                        {% if recent_records and recent_records|length > 0 %}
+                        <div class="d-grid gap-2">
+                            {% for r in recent_records %}
+                            <div class="record-item">
+                                <div class="record-title">
+                                    {{ r.trap_code or 'Trap' }}{% if r.line_name %} · {{ r.line_name }}{% endif %}
+                                </div>
+                                <div class="record-meta">
+                                    <span class="me-2">📅 {{ r.date_checked or '—' }}</span>
+                                    <span class="me-2">🦔 {{ r.species_name or 'No species recorded' }}</span>
+                                    {% if r.status_name %}<span class="d-block d-md-inline">📌 {{ r.status_name }}</span>{% endif %}
+                                </div>
+                                <div class="record-meta mt-1">
+                                    {% if r.bait_name %}<span class="me-2">🪤 {{ r.bait_name }}</span>{% endif %}
+                                    <span>📝 {{ r.notes or 'No notes' }}</span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="section-text">
+                            No trap catch records available yet.
+                            <a class="eco-muted-link" href="">Browse records</a>.
+                        </div>
+                        {% endif %}
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-12 col-lg-5">
+                <section class="panel h-100">
+                    <div class="panel-header d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <h2 class="section-title">Project summary</h2>
+                        </div>
+                        <a class="eco-muted-link" href="{{ url_for('catch.catch_graphs') }}">Full reports</a>
+                    </div>
+
+                    <div class="panel-body">
+                        {% if summary_cards and summary_cards|length > 0 %}
+                        <div class="d-grid gap-2">
+                            {% for s in summary_cards %}
+                            <div class="summary-item">
+                                <div class="summary-title">{{ s.title }}</div>
+                                <div class="summary-text">{{ s.description }}</div>
+                                <span class="summary-badge">{{ s.value }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="d-grid gap-2">
+                            <div class="summary-item">
+                                <div class="summary-title">Trap Lines</div>
+                                <div class="summary-text">Active lines currently available in the system.</div>
+                                <span class="summary-badge">{{ stats.total_lines or 0 }}</span>
+                            </div>
+
+                            <div class="summary-item">
+                                <div class="summary-title">Active Traps</div>
+                                <div class="summary-text">Trap locations currently recorded.</div>
+                                <span class="summary-badge">{{ stats.total_traps or 0 }}</span>
+                            </div>
+
+                            <div class="summary-item">
+                                <div class="summary-title">Catch Records</div>
+                                <div class="summary-text">Total trap catch records stored in the system.</div>
+                                <span class="summary-badge">{{ stats.total_records or 0 }}</span>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <div class="tip-bar mt-4 d-flex align-items-start gap-2">
+            <div style="font-size: 18px;">🌿</div>
+            <div class="small">
+                <div class="tip-title">Quick tip</div>
+                Use reports and filters together to compare activity across different trap lines more clearly.
+            </div>
+        </div>
+
+    </div>
+</section>
+{% endblock %}

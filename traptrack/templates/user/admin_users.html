@@ -1,0 +1,315 @@
+{% extends "userbase.html" %}
+{% block title %}Admin - Users{% endblock %}
+{% set active_page = 'admin_users' %}
+
+{% block content %}
+<section class="page-shell">
+    <div class="container">
+
+        <div class="page-topbar">
+            <h1 class="page-title">Users</h1>
+            <a class="btn btn-reset px-4 py-2 fw-semibold" href="{{ url_for('admin_home') }}">Back</a>
+        </div>
+
+        <section class="panel section-gap">
+            <div class="panel-header">
+                <h2 class="section-title">Filters</h2>
+                <p class="section-text">Use the filters below to quickly find users by name, username, email, role, or active status.</p>
+            </div>
+            <div class="panel-body pt-0">
+                <form method="get" action="{{ url_for('admin_users.admin_users_list') }}" class="row filter-row">
+                    <div class="col-12 col-md-6 col-lg-5">
+                        <label class="form-label">Search</label>
+                        <input
+                                type="text"
+                                class="form-control"
+                                name="q"
+                                placeholder="Search first name, last name, username, email..."
+                                value="{{ q or '' }}">
+                    </div>
+
+                    <div class="col-12 col-md-3 col-lg-4">
+                        <label class="form-label">Role</label>
+                        <select class="form-select" name="role">
+                            <option value="">All roles</option>
+                            <option value="Observer" {% if role_filter == 'Observer' %}selected{% endif %}>Observer</option>
+                            <option value="Operator" {% if role_filter == 'Operator' %}selected{% endif %}>Operator</option>
+                            <option value="Admin" {% if role_filter == 'Admin' %}selected{% endif %}>Admin</option>
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-3 col-lg-3">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" name="status">
+                            <option value="">All status</option>
+                            <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                            <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+                        </select>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="filter-actions filter-actions-centered">
+                            <button class="btn filter-btn btn-apply" type="submit">Apply</button>
+                            <button class="btn filter-btn btn-reset" type="button"
+                                    onclick="window.location.href='{{ url_for('admin_users.admin_users_list') }}'">
+                                Reset
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section class="panel section-gap">
+            <div class="panel-header d-flex flex-wrap justify-content-between align-items-start gap-2">
+                <div>
+                    <h2 class="section-title">User List</h2>
+                    <p class="section-text">Manage user roles and account status for TrapTrack.</p>
+                </div>
+                {% if page_result %}
+                <p class="table-top-meta">Page {{ page_result.page }} of {{ page_result.total }}</p>
+                {% endif %}
+            </div>
+
+            <div class="panel-body">
+                {% if page_result and page_result.data and page_result.data|length > 0 %}
+                <div class="table-wrap">
+                    <table class="table record-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th style="width:80px;">ID</th>
+                            <th style="min-width:220px;">Name</th>
+                            <th style="min-width:220px;">Email</th>
+                            <th style="min-width:150px;">Username</th>
+                            <th style="min-width:120px;">Role</th>
+                            <th style="min-width:110px;">Status</th>
+                            <th class="text-end" style="min-width:360px;">Actions</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+                        {% for u in page_result.data %}
+                        {% set full_name = (u.first_name ~ ' ' ~ u.last_name)|trim %}
+                        <tr>
+                            <td class="id-muted">#{{ u.user_id }}</td>
+
+                            <td>
+                                <div class="name">{{ full_name }}</div>
+                                <div class="subtext">{{ u.phone or 'No phone number' }}</div>
+                            </td>
+
+                            <td class="text-break">{{ u.email }}</td>
+                            <td>{{ u.username }}</td>
+
+                            <td>
+                                {% if u.role == 'Observer' %}
+                                <span class="badge-soft badge-observer">Observer</span>
+                                {% elif u.role == 'Operator' %}
+                                <span class="badge-soft badge-operator">Operator</span>
+                                {% elif u.role == 'Admin' %}
+                                <span class="badge-soft badge-admin">Admin</span>
+                                {% else %}
+                                <span class="badge-soft">{{ u.role }}</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if u.active %}
+                                <span class="badge-soft badge-active">Active</span>
+                                {% else %}
+                                <span class="badge-soft badge-inactive">Inactive</span>
+                                {% endif %}
+                            </td>
+
+                            <td class="text-end">
+                                <div class="action-wrap justify-content-end">
+
+                                    <a class="btn action-btn btn-profile"
+                                       href="{{ url_for('admin_users.admin_user_profile', user_id=u.user_id) }}">
+                                        View Profile
+                                    </a>
+
+                                    {% if not u.active %}
+                                    <form method="post"
+                                          action="{{ url_for('admin_users.admin_change_user_status', user_id=u.user_id) }}"
+                                          class="m-0"
+                                          onsubmit="return confirm('Activate this user?');">
+                                        <input type="hidden" name="status" value="active">
+                                        <input type="hidden" name="q" value="{{ q or '' }}">
+                                        <input type="hidden" name="role" value="{{ role_filter or '' }}">
+                                        <input type="hidden" name="status_filter" value="{{ status_filter or '' }}">
+                                        <input type="hidden" name="page" value="{{ page_result.page if page_result else 1 }}">
+                                        <button class="btn action-btn btn-activate" type="submit">Activate</button>
+                                    </form>
+                                    {% endif %}
+
+                                    {% if u.active %}
+                                    {% if u.user_id == current_user_id %}
+                                    <span class="action-note action-note-self"
+                                          title="You cannot deactivate your own account.">
+                                            Cannot Deactivate Yourself
+                                        </span>
+                                    {% else %}
+                                    <form method="post"
+                                          action="{{ url_for('admin_users.admin_change_user_status', user_id=u.user_id) }}"
+                                          class="m-0"
+                                          onsubmit="return confirm('Deactivate this user?');">
+                                        <input type="hidden" name="status" value="inactive">
+                                        <input type="hidden" name="q" value="{{ q or '' }}">
+                                        <input type="hidden" name="role" value="{{ role_filter or '' }}">
+                                        <input type="hidden" name="status_filter" value="{{ status_filter or '' }}">
+                                        <input type="hidden" name="page" value="{{ page_result.page if page_result else 1 }}">
+                                        <button class="btn action-btn btn-deactivate" type="submit">Deactivate</button>
+                                    </form>
+                                    {% endif %}
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    No users found. Try adjusting your filters.
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        {% if page_result and page_result.total and page_result.total > 1 %}
+        <div class="pagination-shell">
+            <nav aria-label="Users pagination">
+                <ul class="pagination justify-content-center flex-wrap mb-0">
+                    {% set page = page_result.page %}
+                    {% set total_pages = page_result.total %}
+
+                    {% if page > 1 %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="{{ url_for('admin_users.admin_users_list') }}?page={{ page - 1 }}&q={{ q or '' }}&role={{ role_filter or '' }}&status={{ status_filter or '' }}">
+                            Previous
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                    {% endif %}
+
+                    {% for p in range(page - 2, page + 3) %}
+                    {% if p >= 1 and p <= total_pages %}
+                    <li class="page-item {% if p == page %}active{% endif %}">
+                        <a class="page-link"
+                           href="{{ url_for('admin_users.admin_users_list') }}?page={{ p }}&q={{ q or '' }}&role={{ role_filter or '' }}&status={{ status_filter or '' }}">
+                            {{ p }}
+                        </a>
+                    </li>
+                    {% endif %}
+                    {% endfor %}
+
+                    {% if page < total_pages %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="{{ url_for('admin_users.admin_users_list') }}?page={{ page + 1 }}&q={{ q or '' }}&role={{ role_filter or '' }}&status={{ status_filter or '' }}">
+                            Next
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">Next</span></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+
+    </div>
+</section>
+
+<style>
+    .action-wrap {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .action-btn {
+        min-width: 108px;
+        font-weight: 600;
+        font-size: 0.88rem;
+        border-radius: 10px;
+        padding: 7px 14px;
+        line-height: 1.2;
+    }
+
+    .btn-profile {
+        background: #f4f0ff;
+        color: #5b3cc4;
+        border: 1px solid #d7ccff;
+        text-decoration: none;
+    }
+
+    .btn-profile:hover {
+        background: #ebe4ff;
+        color: #472ea1;
+        border-color: #c6b7ff;
+    }
+
+    .btn-activate {
+        background: #edf9f0;
+        color: #1d6b36;
+        border: 1px solid #b9e2c3;
+    }
+
+    .btn-activate:hover {
+        background: #dff4e5;
+        color: #155228;
+        border-color: #99d4a8;
+    }
+
+    .btn-deactivate {
+        background: #fff4f2;
+        color: #b42318;
+        border: 1px solid #f3b5af;
+    }
+
+    .btn-deactivate:hover {
+        background: #ffe7e3;
+        color: #912018;
+        border-color: #ea9288;
+    }
+
+    .action-note {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 170px;
+        padding: 8px 12px;
+        border-radius: 10px;
+        font-size: 0.84rem;
+        font-weight: 700;
+        line-height: 1.2;
+        text-align: center;
+    }
+
+    .action-note-self {
+        background: #f4f5f7;
+        color: #8a94a6;
+        border: 1px dashed #c7ced8;
+        cursor: not-allowed;
+        user-select: none;
+    }
+
+    .badge-soft.badge-active {
+        background: #edf9f0;
+        color: #1d6b36;
+        border: 1px solid #b9e2c3;
+    }
+
+    .badge-soft.badge-inactive {
+        background: #fff4f2;
+        color: #b42318;
+        border: 1px solid #f3b5af;
+    }
+</style>
+{% endblock %}

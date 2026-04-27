@@ -1,0 +1,197 @@
+{% extends "userbase.html" %}
+{% block title %}Traps{% endblock %}
+{% set active_page = 'traps' %}
+
+{% block content %}
+<section class="page-shell">
+    <div class="container">
+        <div class="page-topbar">
+            <div>
+                <h1 class="page-title">{% if current_line %}{{ current_line.line_name }}{% else %}Traps{% endif %}</h1>
+                <p class="section-text mb-0">
+                    {% if current_line %}
+                    Line ID {{ current_line.line_id }}. All traps for this line are listed below.
+                    {% else %}
+                    Browse and manage traps across all lines.
+                    {% endif %}
+                </p>
+            </div>
+            {% if session.get("role") == "Admin" %}
+            <a href="{{ url_for('trap.trap_add', line_id=current_line.line_id) if current_line else url_for('trap.trap_add') }}" class="btn btn-primary">+ Add Trap</a>
+            {% endif %}
+        </div>
+        <!-- Filters -->
+        <div class="panel section-gap">
+            <div class="panel-header">
+                <h2 class="section-title">Filters</h2>
+                <p class="section-text">Narrow traps by code, line, status, or trap type.</p>
+            </div>
+            <div class="panel-body">
+                <form method="get">
+                    <div class="row filter-row align-items-end">
+                        <div class="col-12 col-md-6 col-lg-3">
+                            <label for="trap-search" class="form-label">Search</label>
+                            <input id="trap-search" name="trap_code" type="text" class="form-control"
+                                placeholder="Trap code or line name" value="{{ trap_code }}">
+                        </div>
+                        {% if not current_line %}
+                        <div class="col-12 col-md-6 col-lg-2">
+                            <label for="line-filter" class="form-label">Line</label>
+                            <select id="line-filter" name="line_name" class="form-select">
+                                <option value="">All lines</option>
+                                {% for line_name_option in filter_options.lines %}
+                                <option value="{{ line_name_option }}" {% if line_name == line_name_option %}selected{% endif %}>
+                                    {{ line_name_option }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        {% endif %}
+                        <div class="col-12 col-md-6 col-lg-2">
+                            <label for="status-filter" class="form-label">Status</label>
+                            <select id="status-filter" name="status" class="form-select">
+                                <option value="">All statuses</option>
+                                {% for status_option in filter_options.statuses %}
+                                <option value="{{ status_option }}" {% if status == status_option %}selected{% endif %}>
+                                    {{ status_option }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-6 col-lg-2">
+                            <label for="type-filter" class="form-label">Trap Type</label>
+                            <select id="type-filter" name="trap_type" class="form-select">
+                                <option value="">All trap types</option>
+                                {% for trap_type_option in filter_options.trap_types %}
+                                <option value="{{ trap_type_option }}" {% if trap_type == trap_type_option %}selected{% endif %}>
+                                    {{ trap_type_option }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12 col-lg-3 d-flex align-items-end">
+                            <div class="filter-actions filter-actions-centered">
+                                <button type="submit" class="filter-btn btn-apply">Apply</button>
+                                {% if current_line %}
+                                <a href="{{ url_for('trap.trap_list', line_id=current_line.line_id) }}" class="filter-btn btn-reset">Reset</a>
+                                {% else %}
+                                <a href="{{ url_for('trap.trap_list_all') }}" class="filter-btn btn-reset">Reset</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header d-flex justify-content-between align-items-start">
+                <div>
+                    <h2 class="section-title">Trap List</h2>
+                    <p class="section-text mb-0">View and manage traps for the current selection.</p>
+                </div>
+                <p class="table-top-meta mt-1 mb-0">
+                    {% if page_result and page_result.total > 1 %}
+                        Page {{ page_result.page }} of {{ page_result.total }}
+                    {% else %}
+                        Showing {{ page_result.total_count if page_result else 0 }} results
+                    {% endif %}
+                </p>
+            </div>
+            <div class="panel-body">
+                {% if page_result and page_result.data %}
+                <div class="table-wrap">
+                    <table class="table table-hover align-middle mb-0 record-table trap-table">
+                        <thead>
+                            <tr>
+                                <th>Trap Code</th>
+                                <th>Trap Type</th>
+                                <th>Line Name</th>
+                                <th>Created Time</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for trap in page_result.data %}
+                            <tr>
+                                <td class="id-muted">{{ trap.trap_code }}</td>
+                                <td>{{ trap.trap_name }}</td>
+                                <td>{{ trap.line_name if trap.line_name is defined else ('Line #' ~ trap.line_id) }}</td>
+                                <td>{{ trap.created_at.strftime('%d/%m/%Y %H:%M') if trap.created_at else '-' }}</td>
+                                <td>
+                                    {% if trap.active %}
+                                    <span class="badge-soft badge-active">Active</span>
+                                    {% else %}
+                                    <span class="badge-soft badge-inactive">Retired</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="d-flex gap-1 flex-nowrap">
+                                        <a href="{{ url_for('trap.trap_view', trap_id=trap.trap_id) }}" class="btn btn-outline-secondary btn-sm">View</a>
+                                        {% if session.get("role") == "Admin" %}
+                                            {% if trap.active %}
+                                            <a href="{{ url_for('trap.trap_edit', trap_id=trap.trap_id) }}" class="btn btn-outline-primary btn-sm">Edit</a>
+                                            <form method="post" action="{{ url_for('trap.trap_retire', trap_id=trap.trap_id) }}" class="d-inline"
+                                                onsubmit="return confirm('Are you sure you want to retire this trap?');">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm">Retire</button>
+                                            </form>
+                                            {% else %}
+                                            <form method="post" action="{{ url_for('trap.trap_restore', trap_id=trap.trap_id) }}" class="d-inline" onsubmit="return confirm('Activate this trap?');">
+                                                <button type="submit" class="btn btn-outline-success btn-sm">Activate</button>
+                                            </form>
+                                            {% endif %}
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">No traps found. Try adjusting your filters.</div>
+                {% endif %}
+
+                {% if page_result and page_result.total and page_result.total > 1 %}
+                {% set page = page_result.page %}
+                {% set total_pages = page_result.total %}
+                <div class="pagination-shell">
+                    <nav aria-label="Trap pagination">
+                        <ul class="pagination justify-content-center flex-wrap mb-0">
+                            {% if page > 1 %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                    href="?page={{ page - 1 }}&trap_code={{ trap_code }}&status={{ status }}&trap_type={{ trap_type }}{% if not current_line %}&line_name={{ line_name }}{% endif %}">Previous</a>
+                            </li>
+                            {% else %}
+                            <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                            {% endif %}
+
+                            {% for p in range(page - 2, page + 3) %}
+                            {% if p >= 1 and p <= total_pages %}
+                            <li class="page-item {% if p == page %}active{% endif %}">
+                                <a class="page-link"
+                                    href="?page={{ p }}&trap_code={{ trap_code }}&status={{ status }}&trap_type={{ trap_type }}{% if not current_line %}&line_name={{ line_name }}{% endif %}">{{ p }}</a>
+                            </li>
+                            {% endif %}
+                            {% endfor %}
+
+                            {% if page < total_pages %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                    href="?page={{ page + 1 }}&trap_code={{ trap_code }}&status={{ status }}&trap_type={{ trap_type }}{% if not current_line %}&line_name={{ line_name }}{% endif %}">Next</a>
+                            </li>
+                            {% else %}
+                            <li class="page-item disabled"><span class="page-link">Next</span></li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+{% endblock %}

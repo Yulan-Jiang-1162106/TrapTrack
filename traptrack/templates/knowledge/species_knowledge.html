@@ -1,0 +1,70 @@
+ {# added by frank#}
+{% extends "userbase.html" %}
+{% block title %}Species Knowledge{% endblock %}
+{% set active_page = 'species_knowledge' %}
+
+{% block content %}
+
+<section class="container py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+
+            <h1 class="mb-1">
+                Species Knowledge
+            </h1>
+
+            <p class="text-muted mb-0">
+                Learn about invasive species targeted by predator control.
+            </p>
+
+        </div>
+
+        <a href="/" class="btn btn-outline-secondary">
+            Back
+        </a>
+
+    </div>
+
+    <div class="row g-4">
+
+        {% for s in species_knowledge %}
+
+        <div class="col-12 col-lg-6">
+
+            <div class="card shadow-sm h-100">
+
+                <div class="card-body">
+
+                    <h4 class="card-title">
+                        {{ s.name }}
+                    </h4>
+
+                    <p class="text-muted">
+                        {{ s.description }}
+                    </p>
+                    <p class="text-muted">{{ s.apa }}</p>
+
+                    <video class="w-100 rounded"
+                           controls>
+
+                        <source src="{{ url_for('static',
+                        filename=s.video) }}"
+                        type="video/mp4">
+
+                    </video>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% endblock %}

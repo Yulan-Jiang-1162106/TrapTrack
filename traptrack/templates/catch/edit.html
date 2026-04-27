@@ -1,0 +1,208 @@
+{% extends "userbase.html" %}
+{% block title %}Edit Catch Record #{{ record.catch_id }}{% endblock %}
+{% set active_page = 'records' %}
+
+{% block content %}
+<div class="container py-4">
+
+    <div class="d-flex align-items-center justify-content-between mb-1">
+        <h1 class="fw-bold mb-0" style="font-size:2rem;">Edit Catch Record <span
+                style="color:var(--tt-muted); font-size:1.3rem;">#{{ record.catch_id }}</span></h1>
+        <a href="{{ url_for('catch.catch_detail', catch_id=record.catch_id) if from_page == 'detail' else url_for('catch.catch_list') }}"
+            class="btn btn-outline-secondary btn-sm">← Back</a>
+    </div>
+    <p class="text-muted mb-4">
+        Editing <strong>{{ record.trap_code }}</strong> — {{ record.line_name }}
+    </p>
+
+    {% if error %}
+    <div class="alert alert-danger rounded-3">{{ error }}</div>
+    {% endif %}
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+            <form method="post">
+                <input type="hidden" name="from_page" value="{{ from_page }}">
+                <div class="row g-4">
+
+                    <!-- Left column -->
+                    <div class="col-md-7">
+                        <div class="row g-3">
+
+                            <!-- Trap is read-only in edit -->
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Trap</label>
+                                <input type="text" class="form-control"
+                                    value="{{ record.trap_code }} — {{ record.line_name }}" disabled>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Date Checked <span
+                                        class="text-danger">*</span></label>
+                                <input type="datetime-local" class="form-control" name="date_checked" value="{{ now }}"
+                                    max="{{ max_now }}" required>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Status <span class="text-danger">*</span></label>
+                                <select class="form-select" name="status_id" required>
+                                    {% for st in statuses %}
+                                    <option value="{{ st.status_id }}" {% if st.status_id==record.status_id %}selected{%
+                                        endif %}>
+                                        {{ st.status_name }}{% if not st.active %} (Retired){% endif %}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Notes</label>
+                                <textarea class="form-control" name="notes" rows="4"
+                                    placeholder="Any observations or comments...">{{ record.notes or '' }}</textarea>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Right column -->
+                    <div class="col-md-5">
+                        <div class="bg-light rounded-3 p-3 h-100">
+                            <div class="row g-3">
+
+                                <!-- Strikes & Rebaited (triggers) -->
+                                <div class="col-6">
+                                    <label class="form-label fw-semibold">Strikes <span
+                                            class="text-danger">*</span></label>
+                                    <input type="number" class="form-control" id="strikes" name="strikes" min="0"
+                                        value="{{ record.strikes }}" required onchange="onStrikesChange(this.value)">
+                                    <div class="form-text">Minimum value: 0</div>
+                                </div>
+
+                                <div class="col-6">
+                                    <label class="form-label fw-semibold">Rebaited <span
+                                            class="text-danger">*</span></label>
+                                    <select class="form-select" id="rebaited" name="rebaited" required
+                                        onchange="onRebaitedChange(this.value)">
+                                        <option value="true" {% if record.rebaited %}selected{% endif %}>Yes</option>
+                                        <option value="false" {% if not record.rebaited %}selected{% endif %}>No
+                                        </option>
+                                    </select>
+                                </div>
+
+                                <!-- Catch details: shown when strikes > 0 -->
+                                <div class="col-12" id="no_catch_info">
+                                    <div class="alert alert-secondary py-2 mb-0 small">
+                                        Strikes is 0, no catch recorded. Species, Sex and Maturity are not required.
+                                    </div>
+                                </div>
+
+                                <div id="catch_fields" style="display:none;" class="col-12">
+                                    <div class="row g-3">
+                                        <div class="col-12">
+                                            <label class="form-label fw-semibold">Species Caught <span
+                                                    class="text-danger">*</span></label>
+                                            <select class="form-select" id="species_id" name="species_id">
+                                                <option value="">-- Select Species --</option>
+                                                {% for s in species %}
+                                                {% if s.species_name != 'None' %}
+                                                <option value="{{ s.species_id }}" {% if s.species_id==record.species_id
+                                                    %}selected{% endif %}>
+                                                    {{ s.species_name }}{% if not s.active %} (Retired){% endif %}
+                                                </option>
+                                                {% endif %}
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label fw-semibold">Sex</label>
+                                            <select class="form-select" id="sex" name="sex">
+                                                <option value="">-- None --</option>
+                                                <option value="Male" {% if record.sex=='Male' %}selected{% endif %}>Male
+                                                </option>
+                                                <option value="Female" {% if record.sex=='Female' %}selected{% endif %}>
+                                                    Female</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label fw-semibold">Maturity</label>
+                                            <select class="form-select" id="maturity" name="maturity">
+                                                <option value="">-- None --</option>
+                                                <option value="Juvenile" {% if record.maturity=='Juvenile' %}selected{%
+                                                    endif %}>Juvenile</option>
+                                                <option value="Adult" {% if record.maturity=='Adult' %}selected{% endif
+                                                    %}>Adult</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Bait type: shown when rebaited = Yes -->
+                                <div class="col-12" id="no_bait_info" style="display:none;">
+                                    <div class="alert alert-secondary py-2 mb-0 small">
+                                        Rebaited is No, Bait Type will be recorded as None.
+                                    </div>
+                                </div>
+
+                                <div class="col-12" id="bait_field">
+                                    <label class="form-label fw-semibold">Bait Type <span
+                                            class="text-danger">*</span></label>
+                                    <select class="form-select" id="bait_id" name="bait_id">
+                                        {% for b in baits %}
+                                        {% if b.bait_name != 'None' %}
+                                        <option value="{{ b.bait_id }}" {% if b.bait_id==record.bait_id %}selected{%
+                                            endif %}>
+                                            {{ b.bait_name }}{% if not b.active %} (Retired){% endif %}
+                                        </option>
+                                        {% endif %}
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <!-- Trap Condition -->
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold">Trap Condition <span
+                                            class="text-danger">*</span></label>
+                                    <select class="form-select" name="condition_id" required>
+                                        {% for c in conditions %}
+                                        <option value="{{ c.condition_id }}" {% if c.condition_id==record.condition_id
+                                            %}selected{% endif %}>
+                                            {{ c.condition_name }}{% if not c.active %} (Retired){% endif %}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+                <!-- <p class="text-muted small mb-0 mt-3"><span class="text-danger">*</span> Required fields</p> -->
+                <div class="d-flex justify-content-center align-items-center gap-2 mt-4 pt-3 border-top">
+                    <a href="{{ url_for('catch.catch_detail', catch_id=record.catch_id) if from_page == 'detail' else url_for('catch.catch_list') }}"
+                        class="btn btn-outline-secondary px-4">Cancel</a>
+                    <button type="submit" class="btn btn-success px-5 fw-bold">Save Changes</button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script id="editMeta" type="application/json">
+    { "noneSpeciesId": {{ none_species_id }}, "initialStrikes": {{ record.strikes }} }
+</script>
+<script>
+    const _meta = JSON.parse(document.getElementById('editMeta').textContent);
+    const NONE_SPECIES_ID = String(_meta.noneSpeciesId);
+    const INITIAL_STRIKES = _meta.initialStrikes;
+
+    // Initialise with the record's existing values
+    document.addEventListener("DOMContentLoaded", function () {
+        onStrikesChange(document.getElementById("strikes").value);
+        onRebaitedChange(document.getElementById("rebaited").value);
+    });
+</script>
+{% endblock %}

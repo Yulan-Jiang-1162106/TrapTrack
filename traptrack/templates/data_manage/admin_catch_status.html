@@ -1,0 +1,277 @@
+{% extends "userbase.html" %}
+{% block title %}Admin - Trap Catch Record Statuses{% endblock %}
+{% set active_page = 'admin_catch_status' %}
+
+{% block content %}
+<section class="page-shell">
+    <div class="container">
+
+        <div class="page-topbar">
+            <h1 class="page-title">Trap Catch Record Statuses</h1>
+            <div class="d-flex gap-2 flex-wrap">
+                <button class="btn filter-btn btn-apply px-4 py-2 fw-semibold" type="button" data-bs-toggle="modal" data-bs-target="#addCatchStatusModal">
+                    Add Status
+                </button>
+                <a class="btn btn-reset px-4 py-2 fw-semibold" href="{{ url_for('admin_home') }}">Back</a>
+            </div>
+        </div>
+
+        {% if success %}
+        <div class="alert alert-success shadow-sm">{{ success }}</div>
+        {% endif %}
+
+        {% if error %}
+        <div class="alert alert-warning shadow-sm">{{ error }}</div>
+        {% endif %}
+
+        <section class="panel section-gap mt-lg-0">
+            <div class="panel-header d-flex flex-wrap justify-content-between align-items-start gap-2">
+                <div>
+                    <h2 class="section-title">Status List</h2>
+                    <p class="section-text">View and update the statuses available for trap catch records.</p>
+                </div>
+                {% if page_result %}
+                <p class="table-top-meta">Page {{ page_result.page }} of {{ page_result.total }}</p>
+                {% endif %}
+            </div>
+
+            <div class="panel-body">
+                {% if page_result and page_result.data and page_result.data|length > 0 %}
+                <div class="table-wrap">
+                    <table class="table record-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th style="width:90px;">ID</th>
+                            <th style="min-width:260px;">Status Name</th>
+                            <th style="width:140px;">Status</th>
+                            <th style="min-width:180px;">Created At</th>
+                            <th class="text-end" style="min-width:220px;">Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for item in page_result.data %}
+                        <tr>
+                            <td class="id-muted">#{{ item.status_id }}</td>
+                            <td>
+                                <div class="name">{{ item.status_name }}</div>
+                            </td>
+                            <td>
+                                {% if item.active %}
+                                <span class="badge-soft badge-active">Active</span>
+                                {% else %}
+                                <span class="badge-soft badge-inactive">Retired</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ item.created_at.strftime('%d/%m/%Y %H:%M') if item.created_at else '-' }}</td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-2 align-items-center flex-wrap justify-content-end">
+                                    <button
+                                        class="btn btn-outline-primary btn-sm"
+                                        type="button"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#editCatchStatusModal"
+                                        data-status-id="{{ item.status_id }}"
+                                        data-status-name="{{ item.status_name }}"
+                                        onclick="prepareCatchStatusEdit(this)"
+                                    >
+                                        Edit
+                                    </button>
+                                    {% if item.active %}
+                                    <form method="post" action="{{ url_for('admin_data_manage.admin_catch_status_retire', status_id=item.status_id) }}" class="m-0">
+                                        <input type="hidden" name="page" value="{{ page_result.page }}">
+                                        <button
+                                            class="btn btn-outline-danger btn-sm"
+                                            type="submit"
+                                            onclick="return confirm('Retire this status? It will remain in existing records but no longer appear in selection lists.');"
+                                        >
+                                            Retire
+                                        </button>
+                                    </form>
+                                    {% else %}
+                                    <form method="post" action="{{ url_for('admin_data_manage.admin_catch_status_activate', status_id=item.status_id) }}" class="m-0">
+                                        <input type="hidden" name="page" value="{{ page_result.page }}">
+                                        <button
+                                            class="btn btn-outline-success btn-sm"
+                                            type="submit"
+                                            onclick="return confirm('Activate this status? It will appear in selection lists again.');"
+                                        >
+                                            Activate
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    No trap catch record statuses found. Add your first status to get started.
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        {% if page_result and page_result.total and page_result.total > 1 %}
+        <div class="pagination-shell">
+            <nav aria-label="Status pagination">
+                <ul class="pagination justify-content-center flex-wrap mb-0">
+                    {% set page = page_result.page %}
+                    {% set total_pages = page_result.total %}
+
+                    {% if page > 1 %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('admin_data_manage.admin_catch_status_list', page=page - 1) }}">Previous</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                    {% endif %}
+
+                    {% for p in range(page - 2, page + 3) %}
+                    {% if p >= 1 and p <= total_pages %}
+                    <li class="page-item {% if p == page %}active{% endif %}">
+                        <a class="page-link" href="{{ url_for('admin_data_manage.admin_catch_status_list', page=p) }}">{{ p }}</a>
+                    </li>
+                    {% endif %}
+                    {% endfor %}
+
+                    {% if page < total_pages %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('admin_data_manage.admin_catch_status_list', page=page + 1) }}">Next</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">Next</span></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+
+    </div>
+</section>
+
+<div class="modal fade" id="addCatchStatusModal" tabindex="-1" aria-labelledby="addCatchStatusModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" action="{{ url_for('admin_data_manage.admin_catch_status_add') }}">
+                <input type="hidden" name="page" value="{{ current_page or 1 }}">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="addCatchStatusModalLabel">Add Trap Catch Record Status</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label" for="add_status_name">Status name</label>
+                    <input
+                        id="add_status_name"
+                        type="text"
+                        name="status_name"
+                        class="form-control"
+                        maxlength="100"
+                        placeholder="e.g. Caught"
+                        value="{{ add_name or '' }}"
+                        required
+                    >
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn filter-btn btn-apply">Save Status</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editCatchStatusModal" tabindex="-1" aria-labelledby="editCatchStatusModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" id="editCatchStatusForm">
+                <input type="hidden" name="page" value="{{ current_page or 1 }}">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="editCatchStatusModalLabel">Edit Trap Catch Record Status</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label">Current name</label>
+                    <div class="mb-3 text-body" id="current_status_name">{{ current_name or '-' }}</div>
+                    <label class="form-label" for="edit_status_name">New name</label>
+                    <input
+                        id="edit_status_name"
+                        type="text"
+                        name="status_name"
+                        class="form-control"
+                        maxlength="100"
+                        value=""
+                        placeholder="Enter a new status name"
+                        required
+                    >
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn action-btn btn-activate">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function prepareCatchStatusEdit(trigger) {
+        if (!trigger) return;
+
+        const statusId = trigger.getAttribute("data-status-id");
+        const statusName = trigger.getAttribute("data-status-name") || "";
+        const form = document.getElementById("editCatchStatusForm");
+        const input = document.getElementById("edit_status_name");
+        const currentName = document.getElementById("current_status_name");
+
+        if (form && statusId) {
+            form.action = "/admin/catch-statuses/" + statusId + "/edit";
+        }
+
+        if (currentName) {
+            currentName.textContent = statusName || "-";
+        }
+
+        if (input) {
+            input.value = "";
+        }
+    }
+
+    (function () {
+        const openAddModal = {{ 'true' if open_add_modal else 'false' }};
+        const editTargetId = {{ edit_target_id if edit_target_id is not none else 'null' }};
+        const serverCurrentName = {{ (current_name or '') | tojson }};
+        const editModal = document.getElementById("editCatchStatusModal");
+        const addModal = document.getElementById("addCatchStatusModal");
+
+        if (openAddModal && addModal) {
+            bootstrap.Modal.getOrCreateInstance(addModal).show();
+        }
+
+        if (!editModal) return;
+
+        if (editTargetId !== null) {
+            const trigger = document.querySelector('[data-status-id="' + editTargetId + '"]');
+            const form = document.getElementById("editCatchStatusForm");
+            const input = document.getElementById("edit_status_name");
+            const currentName = document.getElementById("current_status_name");
+
+            if (trigger) {
+                prepareCatchStatusEdit(trigger);
+            } else if (form) {
+                form.action = "/admin/catch-statuses/" + editTargetId + "/edit";
+                if (currentName) {
+                    currentName.textContent = serverCurrentName || "-";
+                }
+                if (input) {
+                    input.value = "";
+                }
+            }
+
+            bootstrap.Modal.getOrCreateInstance(editModal).show();
+        }
+    })();
+</script>
+{% endblock %}

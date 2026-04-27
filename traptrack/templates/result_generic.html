@@ -1,0 +1,81 @@
+<!-- The previous version showed red warnings, so I changed the whole thing. -->
+{% extends "userbase.html" %}   
+
+{% block title %}Result{% endblock %}
+
+{% block content %}
+
+<div class="container py-5 text-center">
+
+    {% if resp and resp.success %}
+        <h2 class="text-success">Success</h2>
+    {% else %}
+        <h2 class="text-danger">Failed</h2>
+    {% endif %}
+
+    <div class="mt-3">
+        {{ resp.message if resp else "Operation finished." }}
+    </div>
+
+    <div class="mt-4">
+        <button class="btn btn-primary" onclick="goBack()">
+            Back
+        </button>
+    </div>
+
+</div>
+
+<script>
+
+function move_to_users(){
+    window.location.href = "{{ url_for('admin_users.admin_users_list') }}";
+}
+
+function move_to_lines(){
+    window.location.href = "{{ url_for('admin_lines.admin_lines_list') }}";
+}
+
+function move_to_species(){
+    window.location.href = "{{ url_for('admin_data_manage.admin_species_list') }}";
+}
+
+function move_to_catch_statuses(){
+    window.location.href = "{{ url_for('admin_data_manage.admin_catch_status_list') }}";
+}
+
+function move_to_bait_types(){
+    window.location.href = "{{ url_for('admin_data_manage.admin_bait_type_list') }}";
+}
+
+function move_to_catch_list(){
+    window.location.href = "{{ url_for('catch.catch_list') }}";
+}
+
+function move_to_sighting_list(){
+    window.location.href = "{{ url_for('sighting.sighting_list') }}";
+}
+
+function goBack(){
+
+    const fnName = "{{ resp.goback_func if resp is defined and resp and resp.goback_func else '' }}";
+
+    if(fnName !== "" && typeof window[fnName] === 'function'){
+        window[fnName]();
+        return;
+    }
+
+    if (fnName !== "") {
+        try {
+            eval(fnName);
+            return;
+        } catch (error) {
+            console.error("goBack eval error:", error);
+        }
+    }
+
+    window.history.back();
+}
+
+</script>
+
+{% endblock %}

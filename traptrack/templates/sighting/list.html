@@ -1,0 +1,190 @@
+{% extends "userbase.html" %}
+{% block title %}Observations{% endblock %}
+{% set active_page = 'sightings' %}
+
+{% block content %}
+<section class="page-shell">
+    <div class="container">
+
+        <div class="page-topbar">
+            <h1 class="page-title">Incidental Observations</h1>
+            {% if session.get('role') == 'Operator' %}
+            <a href="{{ url_for('sighting.sighting_add') }}" class="btn btn-primary">+ Add Observation</a>
+            {% endif %}
+        </div>
+
+        <!-- Filters -->
+        <div class="panel section-gap">
+            <div class="panel-header">
+                <h2 class="section-title">Filters</h2>
+                <p class="section-text">Narrow observations by line, type, or date range.</p>
+            </div>
+            <div class="panel-body">
+                <form method="get">
+                    <div class="row filter-row">
+                        <!-- Row 1 -->
+                        <div class="col-12 col-md-6 col-lg-4">
+                            <label class="form-label">Line</label>
+                            <select class="form-select" name="line_id">
+                                <option value="">All Lines</option>
+                                {% for l in lines %}
+                                <option value="{{ l.line_id }}" {% if line_id == l.line_id|string %}selected{% endif %}>
+                                    {{ l.line_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-6 col-lg-4">
+                            <label class="form-label">Observation Type</label>
+                            <select class="form-select" name="observation_id">
+                                <option value="">All Types</option>
+                                {% for ot in observation_types %}
+                                <option value="{{ ot.observation_id }}" {% if observation_id == ot.observation_id|string %}selected{% endif %}>
+                                    {{ ot.observation_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-6 col-lg-4">
+                            <label class="form-label">Operator</label>
+                            <select class="form-select" name="operator_id">
+                                <option value="">All Operators</option>
+                                {% for op in operators %}
+                                <option value="{{ op.user_id }}" {% if operator_id == op.user_id|string %}selected{% endif %}>
+                                    {{ op.operator_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <!-- Row 2 -->
+                        <div class="col-12 col-md-6 col-lg-4">
+                            <label class="form-label">Date From</label>
+                            <input type="date" class="form-control" id="sight_date_from" name="date_from" value="{{ date_from }}">
+                        </div>
+                        <div class="col-12 col-md-6 col-lg-4">
+                            <label class="form-label">Date To</label>
+                            <input type="date" class="form-control" id="sight_date_to" name="date_to" value="{{ date_to }}">
+                            <div id="sight_date_error" class="invalid-feedback" style="display:none;">Date From cannot be later than Date To.</div>
+                        </div>
+                        <div class="col-12 col-md-6 col-lg-4 d-flex align-items-end">
+                            <div class="filter-actions filter-actions-centered">
+                                <button type="submit" class="filter-btn btn-apply">Apply</button>
+                                <a href="{{ url_for('sighting.sighting_list') }}" class="filter-btn btn-reset">Reset</a>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Observation List -->
+        <div class="panel">
+            <div class="panel-header d-flex justify-content-between align-items-start">
+                <div>
+                    <h2 class="section-title">Observation List</h2>
+                    <p class="section-text mb-0">Incidental observations recorded during fieldwork.</p>
+                </div>
+                <div class="text-end">
+                    {% if page_result %}
+                    <p class="table-top-meta mt-1 mb-0">Page {{ page_result.page }} of {{ page_result.total_pages }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="panel-body">
+                {% if page_result and page_result.rows %}
+                <div class="table-wrap">
+                    <table class="table table-hover align-middle mb-0 record-table">
+                        <thead>
+                            <tr>
+                                <th>Date / Time</th>
+                                <th>Type</th>
+                                <th>Line</th>
+                                <th>Species</th>
+                                <th>Count</th>
+                                <th>Operator</th>
+                                <th>Notes</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in page_result.rows %}
+                            <tr>
+                                <td class="text-nowrap">{{ r.date_observed.strftime('%d/%m/%Y %H:%M') }}</td>
+                                <td><span class="badge-soft badge-active">{{ r.observation_name }}</span></td>
+                                <td>{{ r.line_name or '—' }}</td>
+                                <td>{{ r.species_name or '—' }}</td>
+                                <td>{{ r.count }}</td>
+                                <td>{{ r.operator_name }}</td>
+                                <td class="text-muted" style="max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ r.notes or '—' }}</td>
+                                <td>
+                                    <div class="d-flex gap-1 flex-nowrap">
+                                        <a href="{{ url_for('sighting.sighting_detail', sighting_id=r.sighting_id) }}"
+                                           class="btn btn-outline-secondary btn-sm">View</a>
+                                        {% if session.get('role') == 'Operator' and r.operator_id == session.get('user_id') %}
+                                        {% if r.line_active is not false %}
+                                        <a href="{{ url_for('sighting.sighting_edit', sighting_id=r.sighting_id) }}?from=list"
+                                           class="btn btn-outline-primary btn-sm">Edit</a>
+                                        {% else %}
+                                        <span title="Cannot edit: the line is no longer active." style="cursor:not-allowed;">
+                                            <button class="btn btn-outline-secondary btn-sm" disabled style="pointer-events:none;">Edit</button>
+                                        </span>
+                                        {% endif %}
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">No observations found. Try adjusting your filters.</div>
+                {% endif %}
+
+                <!-- Pagination -->
+                {% if page_result and page_result.total_pages and page_result.total_pages > 1 %}
+                {% set page = page_result.page %}
+                {% set total_pages = page_result.total_pages %}
+                <div class="pagination-shell">
+                    <nav aria-label="Observations pagination">
+                        <ul class="pagination justify-content-center flex-wrap mb-0">
+                            {% if page > 1 %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page - 1 }}&line_id={{ line_id }}&observation_id={{ observation_id }}&operator_id={{ operator_id }}&date_from={{ date_from }}&date_to={{ date_to }}">Previous</a>
+                            </li>
+                            {% else %}
+                            <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                            {% endif %}
+
+                            {% for p in range(page - 2, page + 3) %}
+                            {% if p >= 1 and p <= total_pages %}
+                            <li class="page-item {% if p == page %}active{% endif %}">
+                                <a class="page-link" href="?page={{ p }}&line_id={{ line_id }}&observation_id={{ observation_id }}&operator_id={{ operator_id }}&date_from={{ date_from }}&date_to={{ date_to }}">{{ p }}</a>
+                            </li>
+                            {% endif %}
+                            {% endfor %}
+
+                            {% if page < total_pages %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page + 1 }}&line_id={{ line_id }}&observation_id={{ observation_id }}&operator_id={{ operator_id }}&date_from={{ date_from }}&date_to={{ date_to }}">Next</a>
+                            </li>
+                            {% else %}
+                            <li class="page-item disabled"><span class="page-link">Next</span></li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                </div>
+                {% endif %}
+
+            </div>
+        </div>
+
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+initDateRangeFilter('sight_date_from', 'sight_date_to', 'sight_date_error');
+</script>
+{% endblock %}

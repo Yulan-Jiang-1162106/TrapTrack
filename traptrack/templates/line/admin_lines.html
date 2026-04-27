@@ -1,0 +1,297 @@
+{% extends "userbase.html" %}
+{% block title %}Admin - Lines{% endblock %}
+{% set active_page = 'lines' %}
+
+{% block content %}
+<section class="page-shell">
+    <div class="container">
+        <div class="page-topbar">
+            <div>
+            <h1 class="page-title">Lines</h1>
+            <p class="section-text mb-0">
+                   Browse and manage all lines.
+            </p>
+            </div>
+            <div class="d-flex gap-2">
+                <a class="btn btn-primary px-4 py-2 fw-semibold"
+                   href="{{ url_for('admin_lines.admin_create_line') }}">
+                    + Add Line
+                </a>
+
+            </div>
+        </div>
+
+        <section class="panel section-gap">
+            <div class="panel-header">
+                <h2 class="section-title">Filters</h2>
+                <p class="section-text">
+                    Narrow lines by line name, operator, creator, or active status.
+                </p>
+            </div>
+
+            <div class="panel-body pt-0">
+                <form method="get"
+                    action="{{ url_for('admin_lines.admin_lines_list') }}"
+                    class="row g-3 align-items-end filter-row">
+
+                    <div class="col-lg-3">
+                        <label class="form-label">Line Name</label>
+
+                        <select class="form-select" name="line_name_select">
+                            <option value="">All Lines</option>
+                            {% for item in line_name_options %}
+                                <option value="{{ item.line_name }}"
+                                    {% if line_name_select_filter == item.line_name %}selected{% endif %}>
+                                    {{ item.line_name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-lg-2">
+                        <label class="form-label">Operators</label>
+
+                        <select class="form-select" name="operator_select">
+                            <option value="">All Operators</option>
+                            {% for item in operator_options %}
+                                <option value="{{ item.user_id }}"
+                                    {% if operator_select_filter == item.user_id|string %}selected{% endif %}>
+                                    {{ item.full_name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-lg-2">
+                        <label class="form-label">Created By</label>
+
+                        <select class="form-select" name="created_by_select">
+                            <option value="">All Creators</option>
+                            {% for item in creator_options %}
+                                <option value="{{ item.user_id }}"
+                                    {% if created_by_select_filter == item.user_id|string %}selected{% endif %}>
+                                    {{ item.full_name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-lg-2">
+                        <label class="form-label">Status</label>
+
+                        <select class="form-select" name="status">
+                            <option value="">All status</option>
+                            <option value="active" {% if status_filter == 'active' %}selected{% endif %}>
+                                Active
+                            </option>
+                            <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>
+                                Inactive
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-lg-3 d-flex align-items-end">
+                        <div class="filter-actions filter-actions-centered">
+
+                            <button class="btn filter-btn btn-apply" type="submit">
+                                Apply
+                            </button>
+                            <a class="btn filter-btn btn-reset"
+                            href="{{ url_for('admin_lines.admin_lines_list') }}">
+                                Reset
+                            </a>
+                        </div>    
+                    </div>
+{#
+                    <div class="col-lg-2 d-grid">
+                        <a class="btn filter-btn btn-reset"
+                        href="{{ url_for('admin_lines.admin_lines_list') }}">
+                            Reset
+                        </a>
+                    </div>
+#}
+                </form>
+            </div>
+        </section>
+
+        <section class="panel section-gap">
+            <div class="panel-header d-flex flex-wrap justify-content-between align-items-start gap-2">
+                <div>
+                    <h2 class="section-title">Line List</h2>
+                    <p class="section-text">Manage trap lines, check assignments, and open line details.</p>
+                </div>
+                {% if page_result %}
+                <p class="table-top-meta">Page {{ page_result.page }} of {{ page_result.total }}</p>
+                {% endif %}
+            </div>
+
+            <div class="panel-body">
+                {% if page_result and page_result.data and page_result.data|length > 0 %}
+                <div class="table-wrap">
+                    <table class="table record-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th style="width:80px;">ID</th>
+                            <th style="min-width:160px;">Line Name</th>
+                            <th style="min-width:160px;">Description</th>
+                            <th style="min-width:160px;">Operators</th>
+                            <th style="min-width:150px;">Created By</th>
+                            <th style="min-width:130px;">Created Time</th>
+                            <th class="text-left" style="min-width:100px;">Status</th>
+                            <th class="text-left" style="min-width:170px;">Actions</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+                        {% for line in page_result.data %}
+                        <tr>
+                            <td class="id-muted">{{ line.line_id }}</td>
+
+                            {#change style unify with trap table and add view#}
+                            {#<td>
+                                <div class="name">
+                                    <a href="{{ url_for('admin_lines.admin_line_detail', line_id=line.line_id) }}">
+                                        {{ line.line_name }}
+                                    </a>
+                                    
+                                </div>
+                            </td>#}
+
+                            <td class="id-muted">{{ line.line_name }}</td>
+
+                            <td class="subtext">
+                                {{ line.description or 'No description' }}
+                            </td>
+
+                                <!--solve too many name not been displayed-->
+                                <td>
+                                    {% if line.operator_names %}
+                                        {% set operator_list = line.operator_names.split(', ') %}
+                                        <div class="subtext" title="{{ line.operator_names }}">
+                                            {% if operator_list|length <= 2 %}
+                                                {{ line.operator_names }}
+                                            {% else %}
+                                                {{ operator_list[0] }}, {{ operator_list[1] }}
+                                                <span class="text-muted">+{{ operator_list|length - 2 }} more</span>
+                                            {% endif %}
+                                        </div>
+                                    {% else %}
+                                        <span class="text-muted">No operators</span>
+                                    {% endif %}
+                                </td>
+
+                            <td class="subtext">
+                                {{ line.created_by_name or '—' }}
+                            </td>
+                            <td class="subtext">
+                                {{ line.created_at.strftime('%d/%m/%Y %H:%M') if line.created_at else '—' }}
+                            </td>
+                            <td>
+                                {% if line.active %}
+                                <span class="badge-soft badge-active">Active</span>
+                                {% else %}
+                                <span class="badge-soft badge-inactive">Retired</span>
+                                {% endif %}
+                            </td>
+
+
+
+
+                            {#add edit button and view button#}
+                            <td>
+                                <div class="d-flex gap-1 flex-nowrap">
+
+                                    <a href="{{ url_for('admin_lines.admin_line_detail', line_id=line.line_id) }}"
+                                    class="btn btn-outline-secondary btn-sm">
+                                        View
+                                    </a>
+
+                                    {% if session.get("role") == "Admin" %}
+                                        {% if line.active %}
+                                            <a href="{{ url_for('admin_lines.admin_edit_line', line_id=line.line_id) }}"
+                                            class="btn btn-outline-primary btn-sm">
+                                                Edit
+                                            </a>
+
+                                            <form method="post"
+                                                action="{{ url_for('admin_lines.admin_deactivate_line', line_id=line.line_id) }}"
+                                                class="d-inline"
+                                                onsubmit="return confirm('Retire this line?');">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                    Retire
+                                                </button>
+                                            </form>
+                                        {% else %}
+                                            <form method="post"
+                                                action="{{ url_for('admin_lines.admin_activate_line', line_id=line.line_id) }}"
+                                                class="d-inline"
+                                                onsubmit="return confirm('Activate this line?');">
+                                                <button type="submit" class="btn btn-outline-success btn-sm">
+                                                    Activate
+                                                </button>
+                                            </form>
+                                        {% endif %}
+                                    {% endif %}
+
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    No lines found. Try adjusting your filters.
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        {% if page_result and page_result.total and page_result.total > 1 %}
+        <div class="pagination-shell">
+            <nav aria-label="Lines pagination">
+                <ul class="pagination justify-content-center flex-wrap mb-0">
+                    {% set page = page_result.page %}
+                    {% set total_pages = page_result.total %}
+
+                    {% if page > 1 %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="{{ url_for('admin_lines.admin_lines_list') }}?page={{ page - 1 }}&line_name={{ line_name_filter or '' }}&operator={{ operator_filter or '' }}&created_by={{ created_by_filter or '' }}&status={{ status_filter or '' }}">
+                            Previous
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                    {% endif %}
+
+                    {% for p in range(page - 2, page + 3) %}
+                    {% if p >= 1 and p <= total_pages %}
+                    <li class="page-item {% if p == page %}active{% endif %}">
+                        <a class="page-link"
+                           href="{{ url_for('admin_lines.admin_lines_list') }}?page={{ p }}&line_name={{ line_name_filter or '' }}&operator={{ operator_filter or '' }}&created_by={{ created_by_filter or '' }}&status={{ status_filter or '' }}">
+                            {{ p }}
+                        </a>
+                    </li>
+                    {% endif %}
+                    {% endfor %}
+
+                    {% if page < total_pages %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="{{ url_for('admin_lines.admin_lines_list') }}?page={{ page + 1 }}&line_name={{ line_name_filter or '' }}&operator={{ operator_filter or '' }}&created_by={{ created_by_filter or '' }}&status={{ status_filter or '' }}">
+                            Next
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">Next</span></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+
+    </div>
+</section>
+{% endblock %}

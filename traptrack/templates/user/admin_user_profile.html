@@ -1,0 +1,645 @@
+{% extends "userbase.html" %}
+{% block title %}User Profile{% endblock %}
+{% set active_page = 'admin_users' %}
+
+{% block content %}
+<section class="page-shell admin-user-profile-page">
+    <div class="container">
+
+        <div class="page-topbar">
+            <div>
+                <h1 class="page-title mb-1">User Profile</h1>
+                <p class="page-subtitle mb-0">View detailed user information and manage this account.</p>
+            </div>
+
+            <a class="btn btn-light-action px-4 py-2 fw-semibold"
+               href="{{ url_for('admin_users.admin_users_list') }}">
+                ← Back to Users
+            </a>
+        </div>
+
+        <section class="profile-hero-card section-gap">
+            <div class="hero-left">
+                <div class="avatar-circle">
+                    {{ (user.first_name[:1] if user.first_name else 'U')|upper }}
+                </div>
+                <div>
+                    <h2 class="hero-name">{{ user.first_name }} {{ user.last_name }}</h2>
+                    <div class="hero-meta-row">
+                        <span class="hero-username">@{{ user.username }}</span>
+
+                        {% if user.role == 'Observer' %}
+                        <span class="role-pill role-observer">Observer</span>
+                        {% elif user.role == 'Operator' %}
+                        <span class="role-pill role-operator">Operator</span>
+                        {% elif user.role == 'Admin' %}
+                        <span class="role-pill role-admin">Admin</span>
+                        {% else %}
+                        <span class="role-pill">{{ user.role }}</span>
+                        {% endif %}
+
+                        {% if user.active %}
+                        <span class="status-pill status-active">Active</span>
+                        {% else %}
+                        <span class="status-pill status-inactive">Inactive</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="hero-right">
+                <div class="mini-stat">
+                    <div class="mini-stat-label">Registered</div>
+                    <div class="mini-stat-value">
+                        {{ user.created_at.strftime('%d/%m/%Y %I:%M %p') if user.created_at else '' }}
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel section-gap panel-soft">
+            <div class="panel-header">
+                <h2 class="section-title">Profile Details</h2>
+                <p class="section-text">
+                    Contact details and account information for this user.
+                </p>
+            </div>
+
+            <div class="panel-body">
+                <div class="admin-profile-details-grid">
+                    <div class="admin-profile-details-card">
+                        <div class="admin-profile-details-label">Username</div>
+                        <div class="admin-profile-details-value">{{ user.username }}</div>
+                    </div>
+
+                    <div class="admin-profile-details-card">
+                        <div class="admin-profile-details-label">Email</div>
+                        <div class="admin-profile-details-value">{{ user.email }}</div>
+                    </div>
+
+                    <div class="admin-profile-details-card">
+                        <div class="admin-profile-details-label">Full Name</div>
+                        <div class="admin-profile-details-value">{{ user.first_name }} {{ user.last_name }}</div>
+                    </div>
+
+                    <div class="admin-profile-details-card">
+                        <div class="admin-profile-details-label">Phone</div>
+                        <div class="admin-profile-details-value">{{ user.phone or  '\n' }}</div>
+                    </div>
+
+                    <div class="admin-profile-details-card">
+                        <div class="admin-profile-details-label">Emergency Contact</div>
+                        <div class="admin-profile-details-value">{{ user.emergency_contact or '\n' }}</div>
+                    </div>
+
+                    <div class="admin-profile-details-card">
+                        <div class="admin-profile-details-label">Role</div>
+                        <div class="admin-profile-details-value">{{ user.role }}</div>
+                    </div>
+                </div>
+
+                <div class="admin-profile-meta-row">
+                    <div class="admin-profile-meta-box">
+                        <div class="admin-profile-meta-label">Account Status</div>
+                        <div class="admin-profile-meta-value">
+                            {% if user.active %}Active{% else %}Inactive{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="admin-profile-meta-box">
+                        <div class="admin-profile-meta-label">Registration Date</div>
+                        <div class="admin-profile-meta-value">
+                            {{ user.created_at.strftime('%Y-%m-%d %H:%M') if user.created_at else '' }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel section-gap panel-soft">
+            <div class="panel-header">
+                <h2 class="section-title">Role Management</h2>
+                <p class="section-text">
+                    Update the user role. The new permissions will apply the next time the user logs in.
+                </p>
+            </div>
+
+            <div class="panel-body">
+                <div class="role-manage-wrap">
+                    {% if user.user_id == current_user_id %}
+                    <div class="disabled-note">
+                        You cannot change your own role.
+                    </div>
+                    {% else %}
+                    <form method="post"
+                          action="{{ url_for('admin_users.admin_change_user_role', user_id=user.user_id) }}"
+                          class="role-manage-form">
+                        <div class="role-form-row">
+                            <div class="form-group role-select-group">
+                                <label class="form-label">New Role</label>
+                                <select name="role" class="form-select clean-select" required>
+                                    {% for role in roles %}
+                                    <option value="{{ role }}" {% if user.role == role %}selected{% endif %}>
+                                        {{ role }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="role-action-group">
+                                <label class="form-label invisible-label">Action</label>
+                                <button type="submit" class="btn btn-role-save px-4 py-2 fw-semibold">
+                                    Save Role
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+
+        {% if user.role == 'Operator' %}
+        <section class="panel section-gap panel-soft">
+            <div class="panel-header">
+                <h2 class="section-title">Assigned Lines</h2>
+                <p class="section-text">
+                    Lines currently assigned to this operator.
+                </p>
+            </div>
+
+            <div class="panel-body">
+                {% if assigned_lines and assigned_lines|length > 0 %}
+                <ul class="operator-list">
+                    {% for line in assigned_lines %}
+                    <li class="operator-list-item">
+                        {% if line.line_name is defined %}
+                        <span class="item-main">{{ line.line_name }}</span>
+                        {% if line.line_id is defined %}
+                        <span class="item-sub">Line ID: {{ line.line_id }}</span>
+                        {% endif %}
+                        {% else %}
+                        <span class="item-main">{{ line }}</span>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="empty-inline">
+                    This operator has no assigned lines.
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="panel section-gap panel-soft">
+            <div class="panel-header">
+                <h2 class="section-title">Recent Trap Catch Activity</h2>
+                <p class="section-text">
+                    Recent trap catch actions completed by this operator.
+                </p>
+            </div>
+
+            <div class="panel-body">
+                {% if recent_catch_activity and recent_catch_activity|length > 0 %}
+                <div class="table-wrap">
+                    <table class="table record-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th style="min-width:180px;">Action</th>
+                            <th style="min-width:180px;">Date</th>
+                            <th style="min-width:160px;">Trap</th>
+                            <th>Notes</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for item in recent_catch_activity %}
+                        <tr>
+                            <td>{{ item.action_type }}</td>
+                            <td>
+                                {{ item.activity_date.strftime('%Y-%m-%d %H:%M') if item.activity_date else '' }}
+                            </td>
+                            <td>{{ item.trap_reference }}</td>
+                            <td>{{ item.notes or '' }}</td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-inline">
+                    No trap catch activity found for this operator.
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="panel section-gap panel-soft">
+            <div class="panel-header">
+                <h2 class="section-title">Recent Incidental Sighting Activity</h2>
+                <p class="section-text">
+                    Recent incidental sighting actions completed by this operator.
+                </p>
+            </div>
+
+            <div class="panel-body">
+                {% if recent_sighting_activity and recent_sighting_activity|length > 0 %}
+                <div class="table-wrap">
+                    <table class="table record-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th style="min-width:220px;">Action</th>
+                            <th style="min-width:180px;">Date</th>
+                            <th style="min-width:160px;">Line</th>
+                            <th>Notes</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for item in recent_sighting_activity %}
+                        <tr>
+                            <td>{{ item.action_type }}</td>
+                            <td>
+                                {{ item.activity_date.strftime('%Y-%m-%d %H:%M') if item.activity_date else '' }}
+                            </td>
+                            <td>{{ item.line_reference }}</td>
+                            <td>{{ item.notes or '' }}</td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-inline">
+                    No incidental sighting activity found for this operator.
+                </div>
+                {% endif %}
+            </div>
+        </section>
+        {% endif %}
+
+    </div>
+</section>
+
+<style>
+    .admin-user-profile-page .page-subtitle {
+        color: #667085;
+        font-size: 0.96rem;
+    }
+
+    .btn-light-action {
+        background: #ffffff;
+        border: 1px solid #d0d5dd;
+        color: #344054;
+        border-radius: 12px;
+    }
+
+    .btn-light-action:hover {
+        background: #f9fafb;
+        border-color: #c3cbd6;
+        color: #1f2937;
+    }
+
+    .panel-soft {
+        border: 1px solid #dfe6e2;
+        border-radius: 24px;
+        background: #ffffff;
+        box-shadow: 0 8px 24px rgba(16, 24, 40, 0.04);
+    }
+
+    .profile-hero-card {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        padding: 20px 22px;
+        border: 1px solid #dfe6e2;
+        border-radius: 24px;
+        background: linear-gradient(180deg, #ffffff 0%, #f8fbf9 100%);
+        box-shadow: 0 8px 24px rgba(16, 24, 40, 0.04);
+    }
+
+    .hero-left {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        min-width: 0;
+    }
+
+    .avatar-circle {
+        width: 62px;
+        height: 62px;
+        border-radius: 999px;
+        background: #e8f2ec;
+        color: #285943;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.35rem;
+        font-weight: 800;
+        border: 1px solid #d1e3d8;
+        flex-shrink: 0;
+    }
+
+    .hero-name {
+        margin: 0 0 6px;
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: #243b2f;
+    }
+
+    .hero-meta-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .hero-username {
+        color: #667085;
+        font-weight: 600;
+    }
+
+    .role-pill,
+    .status-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 0.84rem;
+        font-weight: 700;
+        border: 1px solid transparent;
+    }
+
+    .role-observer {
+        background: #eef4ff;
+        color: #2457c5;
+        border-color: #cadbff;
+    }
+
+    .role-operator {
+        background: #eefcf3;
+        color: #177245;
+        border-color: #bfe7ce;
+    }
+
+    .role-admin {
+        background: #fff4e8;
+        color: #b45818;
+        border-color: #f2d0af;
+    }
+
+    .status-active {
+        background: #edf9f0;
+        color: #1d6b36;
+        border-color: #b9e2c3;
+    }
+
+    .status-inactive {
+        background: #fff4f2;
+        color: #b42318;
+        border-color: #f3b5af;
+    }
+
+    .hero-right {
+        flex-shrink: 0;
+    }
+
+    .mini-stat {
+        min-width: 190px;
+        padding: 12px 14px;
+        border-radius: 16px;
+        background: #ffffff;
+        border: 1px solid #e4e7ec;
+        text-align: right;
+    }
+
+    .mini-stat-label {
+        font-size: 0.76rem;
+        font-weight: 700;
+        color: #667085;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 4px;
+    }
+
+    .mini-stat-value {
+        font-size: 0.98rem;
+        font-weight: 700;
+        color: #243b2f;
+    }
+
+    .admin-profile-details-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(260px, 1fr));
+        gap: 12px 14px;
+        align-items: start;
+    }
+
+    .admin-profile-details-card {
+        display: block;
+        padding: 14px 16px;
+        border-radius: 16px;
+        border: 1px solid #e6ebf0;
+        background: #fbfcfd;
+        text-align: left;
+        align-self: start;
+    }
+
+    .admin-profile-details-label {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 800;
+        color: #667085;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        margin-bottom: 6px;
+        line-height: 1.2;
+        text-align: left;
+    }
+
+    .admin-profile-details-value {
+        display: block;
+        width: 100%;
+        color: #101828;
+        font-size: 0.98rem;
+        font-weight: 600;
+        line-height: 1.35;
+        white-space: pre-wrap;
+        word-break: break-word;
+        text-align: left;
+        padding: 0;
+        margin: 0;
+    }
+
+    .admin-profile-meta-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(260px, 1fr));
+        gap: 12px 14px;
+        margin-top: 12px;
+    }
+
+    .admin-profile-meta-box {
+        padding: 14px 16px;
+        border-radius: 16px;
+        border: 1px solid #e6ebf0;
+        background: #fbfcfd;
+    }
+
+    .admin-profile-meta-label {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 800;
+        color: #667085;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        margin-bottom: 6px;
+        line-height: 1.2;
+        text-align: left;
+    }
+
+    .admin-profile-meta-value {
+        display: block;
+        color: #101828;
+        font-size: 0.98rem;
+        font-weight: 600;
+        line-height: 1.35;
+        text-align: left;
+    }
+
+    .role-manage-wrap {
+        max-width: 720px;
+    }
+
+    .role-manage-form {
+        width: 100%;
+    }
+
+    .role-form-row {
+        display: flex;
+        align-items: end;
+        gap: 14px;
+        flex-wrap: wrap;
+    }
+
+    .role-select-group {
+        flex: 1 1 320px;
+        min-width: 260px;
+    }
+
+    .role-action-group {
+        flex: 0 0 auto;
+    }
+
+    .invisible-label {
+        visibility: hidden;
+    }
+
+    .clean-select {
+        border-radius: 12px;
+        min-height: 44px;
+    }
+
+    .disabled-note {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 10px 14px;
+        border-radius: 12px;
+        font-size: 0.9rem;
+        font-weight: 700;
+        line-height: 1.3;
+        color: #8a94a6;
+        background: #f4f5f7;
+        border: 1px dashed #c7ced8;
+    }
+
+    .btn-role-save {
+        background: #eef6ff;
+        color: #1d4f91;
+        border: 1px solid #bfd8ff;
+        border-radius: 12px;
+        min-width: 130px;
+    }
+
+    .btn-role-save:hover {
+        background: #dfefff;
+        color: #143f79;
+        border-color: #a8cbff;
+    }
+
+    .operator-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .operator-list-item {
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: #ffffff;
+        border: 1px solid #e6ebf0;
+    }
+
+    .item-main {
+        display: block;
+        color: #101828;
+        font-weight: 700;
+        line-height: 1.4;
+    }
+
+    .item-sub {
+        display: block;
+        margin-top: 4px;
+        color: #667085;
+        font-size: 0.9rem;
+        line-height: 1.4;
+    }
+
+    .empty-inline {
+        color: #98a2b3;
+        font-weight: 600;
+        padding: 10px 0;
+    }
+
+    @media (max-width: 980px) {
+        .profile-hero-card {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .hero-right {
+            width: 100%;
+        }
+
+        .mini-stat {
+            width: 100%;
+            text-align: left;
+        }
+    }
+
+    @media (max-width: 860px) {
+        .admin-profile-details-grid,
+        .admin-profile-meta-row {
+            grid-template-columns: 1fr;
+        }
+
+        .role-form-row {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .role-action-group {
+            width: 100%;
+        }
+
+        .btn-role-save {
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}

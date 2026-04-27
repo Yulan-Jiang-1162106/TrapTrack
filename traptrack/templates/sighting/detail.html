@@ -1,0 +1,120 @@
+{% extends "userbase.html" %}
+{% block title %}Observation #{{ record.sighting_id if record else '' }}{% endblock %}
+{% set active_page = 'sightings' %}
+
+{% block content %}
+<section class="page-shell">
+    <div class="container">
+
+        <div class="page-topbar">
+            <h1 class="page-title">Observation Detail</h1>
+            <a href="{{ url_for('sighting.sighting_list') }}" class="btn btn-outline-secondary btn-sm">← Back to List</a>
+        </div>
+
+        {% if not record %}
+        <div class="alert alert-warning rounded-3">Record not found.</div>
+        {% else %}
+
+        <!-- Hero card -->
+        <div class="panel section-gap" style="border-left: 4px solid var(--tt-primary);">
+            <div class="panel-body pt-4">
+                <div class="row align-items-start g-3">
+                    <div class="col">
+                        <div class="d-flex align-items-center gap-3 flex-wrap mb-2">
+                            <span class="fw-bold" style="font-size:1.8rem; color:var(--tt-primary);">
+                                {{ record.observation_name }}
+                            </span>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-auto">
+                                <div style="font-size:.78rem; color:var(--tt-muted); text-transform:uppercase; letter-spacing:.4px; font-weight:600;">Date Observed</div>
+                                <div class="fw-semibold" style="font-size:.97rem;">{{ record.date_observed.strftime('%d/%m/%Y %H:%M') }}</div>
+                            </div>
+                            <div class="col-auto">
+                                <div style="font-size:.78rem; color:var(--tt-muted); text-transform:uppercase; letter-spacing:.4px; font-weight:600;">Line</div>
+                                <div class="fw-semibold" style="font-size:.97rem;">{{ record.line_name or '—' }}</div>
+                            </div>
+                            <div class="col-auto">
+                                <div style="font-size:.78rem; color:var(--tt-muted); text-transform:uppercase; letter-spacing:.4px; font-weight:600;">Operator</div>
+                                <div class="fw-semibold" style="font-size:.97rem;">{{ record.operator_name }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-auto text-end">
+                        <div style="font-size:.78rem; color:var(--tt-muted); text-transform:uppercase; letter-spacing:.4px; font-weight:600;">Record</div>
+                        <div class="fw-bold" style="font-size:1.3rem; color:var(--tt-text);">#{{ record.sighting_id }}</div>
+                        <div class="mt-2" style="background:var(--tt-primary-soft); border:1px solid var(--tt-border); border-radius:12px; padding:.5rem 1.2rem;">
+                            <div class="fw-bold" style="font-size:1.8rem; color:var(--tt-primary); line-height:1;">{{ record.count }}</div>
+                            <div style="font-size:.78rem; color:var(--tt-muted); font-weight:600;">Count</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detail panel -->
+        <div class="panel section-gap">
+            <div class="panel-header">
+                <h2 class="section-title">Observation Details</h2>
+            </div>
+            <div class="panel-body">
+                <table class="w-100" style="border-collapse:separate; border-spacing:0 8px;">
+                    <tr>
+                        <td style="color:var(--tt-muted); font-size:.9rem; width:35%; padding-right:8px;">Observation Type</td>
+                        <td class="fw-semibold">{{ record.observation_name }}</td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--tt-muted); font-size:.9rem;">Species</td>
+                        <td>{{ record.species_name or '—' }}</td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--tt-muted); font-size:.9rem;">Count</td>
+                        <td>{{ record.count }}</td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--tt-muted); font-size:.9rem;">Line</td>
+                        <td>{{ record.line_name or '—' }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Notes -->
+        {% if record.notes %}
+        <div class="panel section-gap">
+            <div class="panel-header">
+                <h2 class="section-title">Notes</h2>
+            </div>
+            <div class="panel-body">
+                <p class="mb-0" style="color:var(--tt-text); line-height:1.6;">{{ record.notes }}</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Last modified -->
+        {% if record.updated_at %}
+        <p class="text-muted small mt-3 mb-0">
+            Last modified by <strong>{{ record.updated_by_name }}</strong>
+            on {{ record.updated_at.strftime('%d/%m/%Y %H:%M') }}
+        </p>
+        {% endif %}
+
+        <!-- Actions -->
+        <div class="d-flex justify-content-end gap-2 mt-2">
+            {% if session.get('role') == 'Operator' and record.operator_id == session.get('user_id') %}
+            {% if record.line_active is not false %}
+            <a href="{{ url_for('sighting.sighting_edit', sighting_id=record.sighting_id) }}?from=detail" class="btn btn-outline-primary">Edit</a>
+            {% else %}
+            <span title="Cannot edit: the line is no longer active." style="cursor:not-allowed;">
+                <button class="btn btn-outline-secondary" disabled style="pointer-events:none;">Edit</button>
+            </span>
+            {% endif %}
+            {% endif %}
+            <a href="{{ url_for('sighting.sighting_list') }}" class="btn btn-outline-secondary">Back to List</a>
+        </div>
+
+        {% endif %}
+
+    </div>
+</section>
+{% endblock %}

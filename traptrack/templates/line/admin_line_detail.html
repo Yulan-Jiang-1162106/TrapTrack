@@ -1,0 +1,582 @@
+{# new add by frank #}
+
+{% extends "userbase.html" %}
+{% block title %}Line Detail{% endblock %}
+{% set active_page = 'lines' %}
+
+{% block content %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+{% set is_admin = session.get('role') == 'Admin' %}
+{% set is_operator = session.get('role') == 'Operator' %}
+
+{# show warning when line inactive #}
+{% if line and not line.active %}
+<div class="alert alert-warning mt-3">
+    This line is retired. Editing, trap creation, and operator assignment are disabled.
+</div>
+{% endif %}
+
+{# shut up popup add down arrow #}
+{#<style>
+.form-select {
+    appearance: auto;
+    -webkit-appearance: menulist;
+    -moz-appearance: menulist;
+}
+</style>#}
+
+{#adjust map tools position#}
+<style>
+.custom-map-tools {
+    background: white;
+    padding: 6px;
+    border-radius: 8px;
+}
+
+.custom-map-tools button {
+    display: block;
+    width: 36px;
+    height: 36px;
+    margin: 4px 0;
+    border: none;
+    background: #0d6efd;
+    color: white;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.custom-map-tools button:hover {
+    background: #0b5ed7;
+}
+</style>
+
+<section class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="mb-1">Line Detail</h1>
+            <p class="text-muted mb-0">View the line boundary, track path, and related traps.</p>
+        </div>
+
+        <div class="d-flex gap-2">
+            {# back button by role #}
+            {% if is_admin %}
+            <a href="{{ url_for('admin_lines.admin_lines_list') }}" class="btn btn-outline-secondary">
+                Back to Lines
+            </a>
+            {% elif is_operator %}
+            <a href="{{ url_for('operator.operator_lines') }}" class="btn btn-outline-secondary">
+                Back to Lines
+            </a>
+            {% endif %}
+
+            {# edit line only when active #}
+            {% if is_admin and line.active %}
+            <a href="{{ url_for('admin_lines.admin_edit_line', line_id=line.line_id) }}"
+               class="btn btn-outline-primary">
+                Edit Line
+            </a>
+            {% endif %}
+
+            {# add trap only when active #}
+            {% if is_admin and line.active %}
+            {# Inactive line add trap to xiaotong is "trap.trap_add ", main is "admin_traps.admin_create_trap" #}
+            <a href="{{ url_for('admin_traps.admin_create_trap', line_id=line.line_id) }}"
+               class="btn btn-outline-success">
+                Add Trap
+            </a>
+            {% endif %}
+
+            {# activate / deactivate line #}
+            {% if is_admin %}
+                {% if line.active %}
+
+                
+                
+                <form method="post"
+                      action="{{ url_for('admin_lines.admin_deactivate_line', line_id=line.line_id) }}"
+                      style="display:inline;"
+                      class="m-0"
+                      onsubmit="return confirm('Retire this line?');">
+                    <button type="submit" class="btn btn-outline-danger">Retire</button>
+
+                </form>
+                {% else %}
+                <form method="post"
+                      action="{{ url_for('admin_lines.admin_activate_line', line_id=line.line_id) }}"
+                      style="display:inline;"
+                      class="m-0"
+                      onsubmit="return confirm('Activate this line?');">
+                    <button type="submit" class="btn btn-outline-success">Activate</button>
+                </form>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+    {% if line is defined and line %}
+    <div class="row g-4">
+        <div class="col-lg-4">
+            {# line info card #}
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <h4 class="card-title mb-3">{{ line.line_name }}</h4>
+
+                    <p class="mb-2">
+                        <strong>Line ID:</strong> {{ line.line_id }}
+                    </p>
+
+                    <p class="mb-2">
+                        <strong>Type:</strong> {{ line.line_type }}
+                    </p>
+
+                    <p class="mb-2">
+                        <strong>Status:</strong>
+                        {% if line.active %}
+                            <span class="badge bg-success">Active</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Retired</span>
+                        {% endif %}
+                    </p>
+
+                    <p class="mb-2">
+                        <strong>Description:</strong><br>
+                        {{ line.description if line.description else "No description." }}
+                    </p>
+
+                    <p class="mb-2">
+                        <strong>Created By:</strong><br>
+                        {{ line.created_by_name if line.created_by_name else '—' }}
+                    </p>
+
+                    <p class="mb-0">
+                        <strong>Created At:</strong><br>
+                        {{ line.created_at.strftime('%d/%m/%Y %H:%M') if line.created_at else '—' }}
+                    </p>
+                </div>
+            </div>
+
+            {# map tools card #}
+            {#
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">Map Tools</h5>
+
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-primary" onclick="locateMe()">
+                            Locate Me
+                        </button>
+
+                        <button type="button" class="btn btn-outline-secondary" onclick="zoomToLine()">
+                            Zoom to Line
+                        </button>
+
+                        <button type="button" class="btn btn-outline-secondary" onclick="zoomToTraps()">
+                            Zoom to Traps
+                        </button>
+                    </div>
+
+                    <div class="small text-muted mt-3">
+                        On mobile, tap <strong>Locate Me</strong> to show your current position.
+                    </div>
+                </div>
+            </div>
+            #}
+
+
+            {# operators card #}
+            <div class="card shadow-sm mt-4">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">Operators</h5>
+
+                    {% if operators and operators|length > 0 %}
+                        <div class="list-group mb-3">
+                            {% for op in operators %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div><strong>{{ op.first_name }} {{ op.last_name }}</strong></div>
+                                    <div class="small text-muted">{{ op.username }}</div>
+                                </div>
+
+                                {# remove only when line active #}
+                                {% if is_admin and line.active %}
+                                <form method="post"
+                                      action="{{ url_for('admin_lines.admin_remove_operator_from_line', line_id=line.line_id, user_id=op.user_id) }}"
+                                      class="m-0"
+                                      onsubmit="return confirm('Remove this operator from the line?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-muted mb-3">No operators assigned to this line.</div>
+                    {% endif %}
+
+                    {# assign operator only when active #}
+                    {% if is_admin and line.active %}
+                    <form method="post"
+                          action="{{ url_for('admin_lines.admin_add_operator_to_line', line_id=line.line_id) }}">
+                        <div class="mb-2">
+                            <label class="form-label">Assign Operator</label>
+                            <select name="operator_id" class="form-select">
+                                <option value="">Select an operator</option>
+
+                                {# filter operators name in popup #}
+                                {% for op in available_operators %}
+                                <option value="{{ op.user_id }}">
+                                    {{ op.first_name }} {{ op.last_name }} ({{ op.username }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-sm">Add Operator</button>
+                    </form>
+                    {% elif is_admin %}
+                    <div class="small text-muted">
+                        Line is retired. Assignment disabled.
+                    </div>
+                    {% else %}
+                    <div class="small text-muted">
+                        Read-only view. Contact an admin to change operator assignments.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div id="map" style="height: 680px; border-radius: 12px;"></div>
+                </div>
+            </div>
+        </div>
+
+        {# Trap detail table under map #}
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h5 class="card-title mb-1">Traps</h5>
+                            <p class="text-muted mb-0">All traps on this line.</p>
+                        </div>
+                    </div>
+
+                    {% if traps and traps|length > 0 %}
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover align-middle mb-0">
+                            <thead class="table-primary">
+                                <tr>
+                                    <th style="white-space: nowrap;">Trap Code</th>
+                                    <th style="white-space: nowrap;">Trap Type</th>
+                                    <th style="white-space: nowrap;">Line Name</th>
+                                    <th style="white-space: nowrap;">Created Time</th>
+                                    <th style="white-space: nowrap;">Created By</th>
+                                    <th style="white-space: nowrap;">Status</th>
+                                    {% if line.active %}
+                                    <th style="white-space: nowrap;">Action</th>
+                                    {% endif %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for trap in traps %}
+                                <tr>
+                                    <td class="fw-semibold">
+                                        {{ trap.trap_code }}
+                                    </td>
+
+                                    <td>
+                                        {{ trap.trap_type if trap.trap_type else '—' }}
+                                    </td>
+
+                                    <td>
+                                        {{ trap.line_name if trap.line_name else line.line_name }}
+                                    </td>
+
+                                    <td>
+                                        {{ trap.created_at.strftime('%d/%m/%Y %H:%M') if trap.created_at else '—' }}
+                                    </td>
+
+                                    <td>
+                                        {{ trap.created_by_name if trap.created_by_name else '—' }}
+                                    </td>
+
+                                    <td>
+                                        {% if trap.active %}
+                                            <span class="badge bg-success">Active</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Retired</span>
+                                        {% endif %}
+                                    </td>
+                                    {#change to hide edit button when trap is retired#}
+                                    {% if line.active %}
+                                    <td style="white-space: nowrap;">
+                                        {% if trap.active %}
+                                            <a href="{{ url_for('trap.trap_edit', trap_id=trap.trap_id, from_page='line') }}"
+                                            {#<a href="{{ url_for('trap.trap_edit', trap_id=trap.trap_id) }}"#}
+                                            class="btn btn-sm btn-outline-primary"
+                                            style="width: 78px; height: 31px;">
+                                                Edit
+                                            </a>
+                                        {% else %}
+                                            <span class="btn btn-sm invisible"
+                                                style="width: 78px; height: 31px; pointer-events: none;">
+                                                Edit
+                                            </span>
+                                        {% endif %}
+
+                                        {% if trap.active %}
+                                        <form method="post"
+                                            action="{{ url_for('admin_traps.admin_deactivate_trap', trap_id=trap.trap_id) }}"
+                                            class="d-inline"
+                                            onsubmit="return confirm('Retire this trap?');">
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    style="width: 78px; height: 31px;">
+                                                Retire
+                                            </button>
+                                        </form>
+                                        {% else %}
+                                        <form method="post"
+                                            action="{{ url_for('admin_traps.admin_activate_trap', trap_id=trap.trap_id) }}"
+                                            class="d-inline"
+                                            onsubmit="return confirm('Activate this trap?');">
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-success"
+                                                    style="width: 78px; height: 31px;">
+                                                Activate
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                    </td>
+                                    {% endif %}
+  
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-muted">No traps found for this line.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-danger">
+        Line not found.
+    </div>
+    {% endif %}
+</section>
+
+{% if line is defined and line %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    const boundaryData = JSON.parse('{{ (line.boundary_geojson if line is defined and line and line.boundary_geojson else none) | tojson | safe }}');
+    const trackData = JSON.parse('{{ (line.track_geojson if line is defined and line and line.track_geojson else none) | tojson | safe }}');
+    const trapsData = JSON.parse('{{ (traps if traps is defined and traps else []) | tojson | safe }}');
+
+    const map = L.map('map').setView([-41.2865, 174.7762], 13);
+
+
+    {#adjust map tools position#}
+    const mapToolsControl = L.control({ position: 'topleft' });
+    mapToolsControl.onAdd = function(map) {
+        const div = L.DomUtil.create('div', 'leaflet-bar custom-map-tools');
+
+        div.innerHTML = `
+            <button onclick="locateMe()" title="Locate Me">📍</button>
+            <button onclick="zoomToLine()" title="Zoom to Line">📐</button>
+            <button onclick="zoomToTraps()" title="Zoom to Traps">🪤</button>
+        `;
+
+        return div;
+    };
+    mapToolsControl.addTo(map);
+
+
+    // add satellite on map
+    const street = L.tileLayer(
+        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap'
+        }
+    );
+
+    const satellite = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        {
+            maxZoom: 19,
+            attribution: '© Esri'
+        }
+    );
+
+    street.addTo(map);
+
+    L.control.layers(
+        {
+            "Street Map": street,
+            "Satellite": satellite
+        }
+    ).addTo(map);
+
+    let boundaryLayer = null;
+    let trackLayer = null;
+    let trapLayerGroup = L.featureGroup().addTo(map);
+    let userMarker = null;
+    let userAccuracyCircle = null;
+
+    let activeTrapIcon = new L.Icon({
+        iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-blue.png",
+        shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+    });
+
+    let retiredTrapIcon = new L.Icon({
+        iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-grey.png",
+        shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+    });
+
+    if (boundaryData) {
+        boundaryLayer = L.geoJSON(boundaryData, {
+            style: {
+                weight: 3,
+                fillOpacity: 0.12
+            }
+        }).addTo(map);
+    }
+
+    if (trackData) {
+        trackLayer = L.geoJSON(trackData, {
+            style: {
+                color: "#dc3545",
+                weight: 4,
+                opacity: 0.9
+            }
+        }).addTo(map);
+    }
+
+    // add trap information on map
+    if (trapsData && trapsData.length > 0) {
+        trapsData.forEach(function(trap) {
+            if (trap.latitude !== null && trap.longitude !== null) {
+                let marker = L.marker(
+                    [trap.latitude, trap.longitude],
+                    {
+                        icon: trap.active ? activeTrapIcon : retiredTrapIcon
+                    }
+                ).addTo(trapLayerGroup);
+
+                marker.bindPopup(
+                    `<strong>${trap.trap_code || 'Trap'}</strong><br>` +
+                    `Type: ${trap.trap_type || '—'}<br>` +
+                    `Status: ${trap.active ? 'Active' : 'Retired'}<br>` +
+                    `Lat: ${trap.latitude ?? '—'}<br>` +
+                    `Lng: ${trap.longitude ?? '—'}`
+                );
+            }
+        });
+    }
+
+    function zoomToLine() {
+        let bounds = null;
+
+        if (boundaryLayer) {
+            bounds = boundaryLayer.getBounds();
+        }
+
+        if (trackLayer) {
+            if (bounds) {
+                bounds.extend(trackLayer.getBounds());
+            } else {
+                bounds = trackLayer.getBounds();
+            }
+        }
+
+        if (bounds && bounds.isValid()) {
+            map.fitBounds(bounds, { padding: [20, 20] });
+        }
+    }
+
+    function zoomToTraps() {
+        if (trapLayerGroup.getLayers().length > 0) {
+            map.fitBounds(trapLayerGroup.getBounds(), { padding: [20, 20] });
+        }
+    }
+
+    function zoomAll() {
+        let bounds = null;
+
+        if (boundaryLayer) {
+            bounds = boundaryLayer.getBounds();
+        }
+
+        if (trackLayer) {
+            if (bounds) {
+                bounds.extend(trackLayer.getBounds());
+            } else {
+                bounds = trackLayer.getBounds();
+            }
+        }
+
+        if (trapLayerGroup.getLayers().length > 0) {
+            if (bounds) {
+                bounds.extend(trapLayerGroup.getBounds());
+            } else {
+                bounds = trapLayerGroup.getBounds();
+            }
+        }
+
+        if (bounds && bounds.isValid()) {
+            map.fitBounds(bounds, { padding: [20, 20] });
+        }
+    }
+
+    function locateMe() {
+        map.locate({
+            setView: true,
+            maxZoom: 17,
+            enableHighAccuracy: true
+        });
+    }
+
+    map.on('locationfound', function(e) {
+        if (userMarker) {
+            map.removeLayer(userMarker);
+        }
+        if (userAccuracyCircle) {
+            map.removeLayer(userAccuracyCircle);
+        }
+
+        userMarker = L.marker(e.latlng)
+            .addTo(map)
+            .bindPopup("You are here")
+            .openPopup();
+
+        userAccuracyCircle = L.circle(e.latlng, {
+            radius: e.accuracy
+        }).addTo(map);
+    });
+
+    map.on('locationerror', function() {
+        alert("Unable to get your location. Please enable location services in your browser.");
+    });
+
+    zoomAll();
+</script>
+{% endif %}
+{% endblock %}

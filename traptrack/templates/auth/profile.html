@@ -1,0 +1,331 @@
+{% extends "userbase.html" %}
+{% block title %}My Profile{% endblock %}
+{% set active_page = 'profile' %}
+
+{% block content %}
+<section class="page-shell">
+  <div class="container">
+
+    <div class="page-topbar">
+      <h1 class="page-title">My Profile</h1>
+
+      {% if not is_editing %}
+      <a class="btn btn-primary px-4 py-2 fw-semibold" href="{{ url_for('profile_edit') }}">
+        Edit Profile
+      </a>
+      {% else %}
+      <a class="btn btn-reset px-4 py-2 fw-semibold" href="{{ url_for('profile') }}">
+        Cancel
+      </a>
+      {% endif %}
+    </div>
+
+    <section class="panel section-gap">
+      <div class="panel-header">
+        <h2 class="section-title">Profile Details</h2>
+        <p class="section-text">
+          View and update your personal profile details. Some fields, such as your username, are read-only.
+        </p>
+      </div>
+
+      <div class="panel-body">
+        {% if errors and errors.get("general") %}
+        <div class="alert alert-danger mb-3">
+          {{ errors.get("general") }}
+        </div>
+        {% endif %}
+
+        {% if not is_editing %}
+        <div class="profile-grid">
+          <div class="profile-item">
+            <label class="profile-label">Username</label>
+            <div class="profile-value">{{ user.username }}</div>
+          </div>
+
+          <div class="profile-item">
+            <label class="profile-label">Role</label>
+            <div class="profile-value">{{ user.role }}</div>
+          </div>
+
+          <div class="profile-item">
+            <label class="profile-label">First Name</label>
+            <div class="profile-value">{{ user.first_name }}</div>
+          </div>
+
+          <div class="profile-item">
+            <label class="profile-label">Last Name</label>
+            <div class="profile-value">{{ user.last_name }}</div>
+          </div>
+
+          <div class="profile-item">
+            <label class="profile-label">Email</label>
+            <div class="profile-value">{{ user.email }}</div>
+          </div>
+
+          <div class="profile-item">
+            <label class="profile-label">Phone</label>
+            <div class="profile-value">{{ user.phone or '\n' }}</div>
+          </div>
+
+          <div class="profile-item full">
+            <label class="profile-label">Emergency Contact</label>
+            <div class="profile-value">{{ user.emergency_contact or '\n' }}</div>
+          </div>
+        </div>
+        {% else %}
+        <form id="profile-edit-form" method="post" action="{{ url_for('profile_update') }}" class="profile-form" novalidate>
+          <div id="profile-form-message" class="alert d-none mb-3"></div>
+
+          <div class="profile-grid">
+
+            <div class="form-group">
+              <label class="form-label">Username</label>
+              <input type="text"
+                     class="form-control readonly-field"
+                     value="{{ user.username }}"
+                     readonly>
+              <div class="field-hint">Username cannot be changed.</div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Role</label>
+              <input type="text"
+                     class="form-control readonly-field"
+                     value="{{ user.role }}"
+                     readonly>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">First Name <span class="required-mark">*</span></label>
+              <input type="text"
+                     class="form-control {% if errors.get('first_name') %}is-invalid{% endif %}"
+                     name="first_name"
+                     value="{{ form.get('first_name', user.first_name) }}"
+                     maxlength="50"
+                     required>
+              <div class="field-hint">Required. Maximum 50 characters.</div>
+              {% if errors.get("first_name") %}
+              <div class="invalid-feedback d-block">{{ errors.get("first_name") }}</div>
+              {% endif %}
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Last Name <span class="required-mark">*</span></label>
+              <input type="text"
+                     class="form-control {% if errors.get('last_name') %}is-invalid{% endif %}"
+                     name="last_name"
+                     value="{{ form.get('last_name', user.last_name) }}"
+                     maxlength="50"
+                     required>
+              <div class="field-hint">Required. Maximum 50 characters.</div>
+              {% if errors.get("last_name") %}
+              <div class="invalid-feedback d-block">{{ errors.get("last_name") }}</div>
+              {% endif %}
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Email <span class="required-mark">*</span></label>
+              <input type="email"
+                     class="form-control {% if errors.get('email') %}is-invalid{% endif %}"
+                     name="email"
+                     value="{{ form.get('email', user.email) }}"
+                     maxlength="100"
+                     required>
+              <div class="field-hint">Required. Enter a valid email address. Maximum 100 characters.</div>
+              {% if errors.get("email") %}
+              <div class="invalid-feedback d-block">{{ errors.get("email") }}</div>
+              {% endif %}
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Phone</label>
+              <input type="text"
+                     class="form-control {% if errors.get('phone') %}is-invalid{% endif %}"
+                     name="phone"
+                     value="{{ form.get('phone', user.phone or '') }}"
+                     maxlength="20"
+                     inputmode="tel"
+                     placeholder="+64 21 123 4567">
+              <div class="field-hint">Optional. Maximum 20 characters.</div>
+              {% if errors.get("phone") %}
+              <div class="invalid-feedback d-block">{{ errors.get("phone") }}</div>
+              {% endif %}
+            </div>
+
+            <div class="form-group full">
+              <label class="form-label">Emergency Contact</label>
+              <input type="text"
+                     class="form-control {% if errors.get('emergency_contact') %}is-invalid{% endif %}"
+                     name="emergency_contact"
+                     value="{{ form.get('emergency_contact', user.emergency_contact or '') }}"
+                     maxlength="100"
+                     placeholder="Name and/or phone number">
+              <div class="field-hint">Optional. Maximum 100 characters.</div>
+              {% if errors.get("emergency_contact") %}
+              <div class="invalid-feedback d-block">{{ errors.get("emergency_contact") }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold">
+              Save Changes
+            </button>
+            <a href="{{ url_for('profile') }}" class="btn btn-reset px-4 py-2 fw-semibold">
+              Cancel
+            </a>
+          </div>
+        </form>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+</section>
+
+<style>
+  .profile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(260px, 1fr));
+    gap: 18px 20px;
+  }
+
+  .profile-item,
+  .form-group {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .profile-item.full,
+  .form-group.full {
+    grid-column: 1 / -1;
+  }
+
+  .profile-label,
+  .form-label {
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: #344054;
+  }
+
+  .required-mark {
+    color: #d92d20;
+    font-weight: 800;
+    margin-left: 2px;
+  }
+
+  .profile-value {
+    min-height: 46px;
+    padding: 11px 14px;
+    border: 1px solid #d0d5dd;
+    border-radius: 12px;
+    background: #f8fafc;
+    color: #101828;
+    display: flex;
+    align-items: center;
+  }
+
+  .readonly-field {
+    background: #f5f7fa !important;
+    color: #667085 !important;
+    cursor: not-allowed;
+  }
+
+  .field-hint {
+    margin-top: 6px;
+    font-size: 13px;
+    color: #667085;
+  }
+
+  .form-actions {
+    margin-top: 22px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  @media (max-width: 860px) {
+    .profile-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+{% if is_editing %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("profile-edit-form");
+    if (!form) return;
+
+    const messageBox = document.getElementById("profile-form-message");
+
+    function clearErrors() {
+      const invalidInputs = form.querySelectorAll(".is-invalid");
+      invalidInputs.forEach(input => input.classList.remove("is-invalid"));
+
+      const feedbacks = form.querySelectorAll(".ajax-error");
+      feedbacks.forEach(el => el.remove());
+
+      if (messageBox) {
+        messageBox.className = "alert d-none mb-3";
+        messageBox.textContent = "";
+      }
+    }
+
+    function showFieldError(fieldName, message) {
+      const input = form.querySelector(`[name="${fieldName}"]`);
+      if (!input) return;
+
+      input.classList.add("is-invalid");
+
+      const errorDiv = document.createElement("div");
+      errorDiv.className = "invalid-feedback d-block ajax-error";
+      errorDiv.textContent = message;
+
+      input.insertAdjacentElement("afterend", errorDiv);
+    }
+
+    function showMessage(message, type) {
+      if (!messageBox) return;
+      messageBox.textContent = message;
+      messageBox.className = `alert alert-${type} mb-3`;
+    }
+
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      clearErrors();
+
+      const formData = new FormData(form);
+
+      try {
+        const response = await fetch(form.action, {
+          method: "POST",
+          body: formData,
+          headers: {
+            "X-Requested-With": "XMLHttpRequest"
+          }
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.success) {
+          showMessage(data.message || "Profile updated successfully.", "success");
+          setTimeout(() => {
+            window.location.href = "{{ url_for('profile') }}";
+          }, 800);
+        } else {
+          showMessage(data.message || "Update failed.", "danger");
+
+          if (data.errors) {
+            Object.entries(data.errors).forEach(([field, msg]) => {
+              showFieldError(field, msg);
+            });
+          }
+        }
+      } catch (error) {
+        showMessage("An unexpected error occurred. Please try again.", "danger");
+      }
+    });
+  });
+</script>
+{% endif %}
+{% endblock %}

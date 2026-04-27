@@ -1,0 +1,229 @@
+<!-- fnew add by frank -->
+ {% extends "userbase.html" %}
+{% block title %}Create Line{% endblock %}
+{% set active_page = 'lines' %}
+
+{% block content %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css">
+
+<section class="container py-4">
+    <h1>Create New Line</h1>
+
+    <form method="post" onsubmit="return validateLineInsideBoundary();">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="mb-3">
+                    <label class="form-label">Line Name <span
+                           class="text-danger">*</span></label>
+                    <input type="text" name="line_name" class="form-control" required>
+                </div>
+
+
+
+
+                <div class="mb-3">
+                    <label class="form-label">Line Type</label>
+                    <input type="text" name="line_type" class="form-control" value="Trap" readonly>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Description</label>
+                    <textarea name="description" class="form-control" rows="4"></textarea>
+                </div>
+
+                <input type="hidden" name="boundary_geojson" id="boundary_geojson">
+                <input type="hidden" name="track_geojson" id="track_geojson">
+                <input type="hidden" name="center_latitude" id="center_latitude">
+                <input type="hidden" name="center_longitude" id="center_longitude">
+               
+                {#must new line built boundary #}
+                <button type="submit" id="save-line-btn" class="btn btn-primary" disabled>
+                    Save Line
+                </button>
+
+                <a href="{{ url_for('admin_lines.admin_lines_list') }}" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+
+            <div class="col-lg-8">
+                <div id="map" style="height: 600px; border-radius: 12px;"></div>
+                <div class="small text-muted mt-2">
+                    Draw one polygon for the area boundary and one polyline for the track path.
+                </div>
+                
+                <div id="draw-warning"
+                            class="alert alert-warning mt-2 mb-0">
+
+                            Please draw both a boundary polygon and a track line before saving.
+
+                </div>
+
+
+            </div>
+        </div>
+    </form>
+</section>
+{#add create line limitations must inside the boundary#}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
+
+<script>
+    const map = L.map('map').setView([-43.644733, 172.466094], 13); // lincoln default
+// add satellite on map 
+    const street = L.tileLayer(
+    'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    {
+        maxZoom:19,
+        attribution:'© OpenStreetMap'
+    });
+
+    const satellite = L.tileLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    {
+        maxZoom:19,
+        attribution:'© Esri'
+    });
+
+    street.addTo(map);
+
+    L.control.layers(
+    {
+        "Street Map":street,
+        "Satellite":satellite
+    }
+    ).addTo(map);
+
+
+
+
+    const drawnItems = new L.FeatureGroup();
+    map.addLayer(drawnItems);
+
+    let boundaryLayer = null;
+    let trackLayer = null;
+
+ const drawControl = new L.Control.Draw({
+    draw: {
+        polygon: true,
+
+        polyline: {
+            shapeOptions: {
+                color: "#e03131",
+                weight: 4
+            }
+        },
+
+        rectangle: false,
+        circle: false,
+        marker: false,
+        circlemarker: false
+    },
+    edit: {
+        featureGroup: drawnItems
+    }
+});
+
+    map.addControl(drawControl);
+
+{#build new line must draw boundary#}
+    function updateSaveButtonState() {
+        const saveBtn = document.getElementById('save-line-btn');
+        const warning = document.getElementById('draw-warning');
+
+        const hasBoundary = !!boundaryLayer;
+        const hasTrack = !!trackLayer;
+
+        if (hasBoundary && hasTrack) {
+            saveBtn.disabled = false;
+            warning.style.display = 'none';
+        } else {
+            saveBtn.disabled = true;
+            warning.style.display = 'block';
+        }
+    }
+
+
+
+    function syncHiddenFields() {
+        document.getElementById('boundary_geojson').value =
+            boundaryLayer ? JSON.stringify(boundaryLayer.toGeoJSON().geometry) : '';
+
+        document.getElementById('track_geojson').value =
+            trackLayer ? JSON.stringify(trackLayer.toGeoJSON().geometry) : '';
+
+        let center = null;
+        if (boundaryLayer) {
+            center = boundaryLayer.getBounds().getCenter();
+        } else if (trackLayer) {
+            center = trackLayer.getBounds().getCenter();
+        }
+
+        document.getElementById('center_latitude').value = center ? center.lat.toFixed(6) : '';
+        document.getElementById('center_longitude').value = center ? center.lng.toFixed(6) : '';
+        updateSaveButtonState();
+    }
+
+  {#add create line limitations must inside the boundary#}
+  
+    function validateLineInsideBoundary() {
+        if (!boundaryLayer || !trackLayer) {
+            alert("Please draw both a boundary polygon and a track line before saving.");
+            return false;
+        }
+
+        syncHiddenFields();
+
+        const boundaryGeometry = boundaryLayer.toGeoJSON().geometry;
+        const trackGeometry = trackLayer.toGeoJSON().geometry;
+
+        const boundary = turf.polygon(boundaryGeometry.coordinates);
+        const track = turf.lineString(trackGeometry.coordinates);
+
+        const isInside = turf.booleanWithin(track, boundary);
+
+        if (!isInside) {
+            alert("The track line must be inside the boundary polygon.");
+            return false;
+        }
+
+        return true;
+    }
+    map.on(L.Draw.Event.CREATED, function (e) {
+        const layer = e.layer;
+        const type = e.layerType;
+
+        if (type === 'polygon') {
+            if (boundaryLayer) {
+                drawnItems.removeLayer(boundaryLayer);
+            }
+            boundaryLayer = layer;
+            drawnItems.addLayer(boundaryLayer);
+        }
+
+        if (type === 'polyline') {
+            if (trackLayer) {
+                drawnItems.removeLayer(trackLayer);
+            }
+            trackLayer = layer;
+            drawnItems.addLayer(trackLayer);
+        }
+
+        syncHiddenFields();
+    });
+
+    map.on('draw:edited', syncHiddenFields);
+    map.on('draw:deleted', function () {
+        boundaryLayer = null;
+        trackLayer = null;
+
+        drawnItems.eachLayer(function(layer) {
+            if (layer instanceof L.Polygon) boundaryLayer = layer;
+            if (layer instanceof L.Polyline && !(layer instanceof L.Polygon)) trackLayer = layer;
+        });
+
+        syncHiddenFields();
+    });
+    updateSaveButtonState();
+</script>
+{% endblock %}

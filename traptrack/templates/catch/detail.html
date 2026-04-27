@@ -1,0 +1,164 @@
+{% extends "userbase.html" %}
+{% block title %}Catch Record #{{ record.catch_id if record else '' }}{% endblock %}
+{% set active_page = 'records' %}
+
+{% block content %}
+<section class="page-shell">
+    <div class="container">
+
+        <div class="page-topbar">
+            <h1 class="page-title">Catch Record Detail</h1>
+            <a href="{{ url_for('catch.catch_list') }}" class="btn btn-outline-secondary btn-sm">← Back to List</a>
+        </div>
+
+        {% if not record %}
+        <div class="alert alert-warning rounded-3">Record not found.</div>
+        {% else %}
+
+        <!-- Hero card -->
+        <div class="panel section-gap" style="border-left: 4px solid var(--tt-primary);">
+            <div class="panel-body pt-4">
+                <div class="row align-items-start g-3">
+
+                    <!-- Left: trap code + meta -->
+                    <div class="col">
+                        <div class="d-flex align-items-center gap-3 flex-wrap mb-2">
+                            <span class="fw-bold" style="font-size:2rem; color:var(--tt-primary); letter-spacing:-.5px;">
+                                {{ record.trap_code }}
+                            </span>
+                            <span class="badge-soft badge-active">{{ record.status_name }}</span>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-auto">
+                                <div style="font-size:.78rem; color:var(--tt-muted); text-transform:uppercase; letter-spacing:.4px; font-weight:600;">Line</div>
+                                <div class="fw-semibold" style="font-size:.97rem;">{{ record.line_name }}</div>
+                            </div>
+                            <div class="col-auto">
+                                <div style="font-size:.78rem; color:var(--tt-muted); text-transform:uppercase; letter-spacing:.4px; font-weight:600;">Date Checked</div>
+                                <div class="fw-semibold" style="font-size:.97rem;">{{ record.date_checked.strftime('%d/%m/%Y %H:%M') }}</div>
+                            </div>
+                            <div class="col-auto">
+                                <div style="font-size:.78rem; color:var(--tt-muted); text-transform:uppercase; letter-spacing:.4px; font-weight:600;">Operator</div>
+                                <div class="fw-semibold" style="font-size:.97rem;">{{ record.operator_name }}</div>
+                            </div>
+                            <div class="col-auto">
+                                <div style="font-size:.78rem; color:var(--tt-muted); text-transform:uppercase; letter-spacing:.4px; font-weight:600;">Trap Type</div>
+                                <div class="fw-semibold" style="font-size:.97rem;">{{ record.trap_type }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: record ID + strikes -->
+                    <div class="col-auto text-end">
+                        <div style="font-size:.78rem; color:var(--tt-muted); text-transform:uppercase; letter-spacing:.4px; font-weight:600;">Record</div>
+                        <div class="fw-bold" style="font-size:1.3rem; color:var(--tt-text);">#{{ record.catch_id }}</div>
+                        <div class="mt-2" style="background:var(--tt-primary-soft); border:1px solid var(--tt-border); border-radius:12px; padding:.5rem 1.2rem;">
+                            <div class="fw-bold" style="font-size:1.8rem; color:var(--tt-primary); line-height:1;">{{ record.strikes }}</div>
+                            <div style="font-size:.78rem; color:var(--tt-muted); font-weight:600;">Strikes</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Detail panels -->
+        <div class="row g-4 section-gap">
+
+            <div class="col-md-6">
+                <div class="panel h-100">
+                    <div class="panel-header">
+                        <h2 class="section-title">Catch Details</h2>
+                    </div>
+                    <div class="panel-body">
+                        <table class="w-100" style="border-collapse:separate; border-spacing:0 8px;">
+                            <tr>
+                                <td style="color:var(--tt-muted); font-size:.9rem; width:45%; padding-right:8px;">Species Caught</td>
+                                <td class="fw-semibold">{{ record.species_name }}</td>
+                            </tr>
+                            <tr>
+                                <td style="color:var(--tt-muted); font-size:.9rem;">Sex</td>
+                                <td>{{ record.sex or '—' }}</td>
+                            </tr>
+                            <tr>
+                                <td style="color:var(--tt-muted); font-size:.9rem;">Maturity</td>
+                                <td>{{ record.maturity or '—' }}</td>
+                            </tr>
+                            <tr>
+                                <td style="color:var(--tt-muted); font-size:.9rem;">Strikes</td>
+                                <td class="fw-semibold">{{ record.strikes }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="panel h-100">
+                    <div class="panel-header">
+                        <h2 class="section-title">Trap & Bait</h2>
+                    </div>
+                    <div class="panel-body">
+                        <table class="w-100" style="border-collapse:separate; border-spacing:0 8px;">
+                            <tr>
+                                <td style="color:var(--tt-muted); font-size:.9rem; width:45%; padding-right:8px;">Trap Type</td>
+                                <td>{{ record.trap_type }}</td>
+                            </tr>
+                            <tr>
+                                <td style="color:var(--tt-muted); font-size:.9rem;">Trap Condition</td>
+                                <td>{{ record.condition_name }}</td>
+                            </tr>
+                            <tr>
+                                <td style="color:var(--tt-muted); font-size:.9rem;">Rebaited</td>
+                                <td class="fw-semibold">{{ 'Yes' if record.rebaited else 'No' }}</td>
+                            </tr>
+                            <tr>
+                                <td style="color:var(--tt-muted); font-size:.9rem;">Bait Type</td>
+                                <td>{{ record.bait_name }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Notes -->
+        {% if record.notes %}
+        <div class="panel section-gap">
+            <div class="panel-header">
+                <h2 class="section-title">Notes</h2>
+            </div>
+            <div class="panel-body">
+                <p class="mb-0" style="color:var(--tt-text); line-height:1.6;">{{ record.notes }}</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Last modified -->
+        {% if record.updated_at %}
+        <p class="text-muted small mt-3 mb-0">
+            Last modified by <strong>{{ record.updated_by_name }}</strong>
+            on {{ record.updated_at.strftime('%d/%m/%Y %H:%M') }}
+        </p>
+        {% endif %}
+
+        <!-- Actions -->
+        <div class="d-flex justify-content-end gap-2 mt-2">
+            {% if record.operator_id == session.get('user_id') %}
+            {% if record.line_active and record.trap_active %}
+            <a href="{{ url_for('catch.catch_edit', catch_id=record.catch_id) }}?from=detail" class="btn btn-outline-primary">Edit</a>
+            {% else %}
+            <span title="Cannot edit: the trap or line is no longer active." style="cursor:not-allowed;">
+                <button class="btn btn-outline-secondary" disabled style="pointer-events:none;">Edit</button>
+            </span>
+            {% endif %}
+            {% endif %}
+            <a href="{{ url_for('catch.catch_list') }}" class="btn btn-outline-secondary">Back to List</a>
+        </div>
+
+        {% endif %}
+
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,71 @@
+<!-- new add by frank -->
+
+
+{% extends "userbase.html" %}
+{% block title %}Line Assignments{% endblock %}
+{% set active_page = 'line_assignments' %}
+
+{% block content %}
+<section class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="mb-1">Line Assignments</h1>
+            <p class="text-muted mb-0">
+                View which operators are assigned to each line.
+            </p>
+        </div>
+        <div>
+            <a href="javascript:history.back()" class="btn btn-outline-secondary">
+                Back
+            </a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            {% if assignments and assignments|length > 0 %}
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Line Name</th>
+                            <th>Description</th>
+                            <th>Assigned Operators</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for line in assignments %}
+                        <tr>
+                            <td>#{{ line.line_id }}</td>
+                            <td class="fw-semibold">{{ line.line_name }}</td>
+                            <td>{{ line.description or '—' }}</td>
+                            <td>
+                                {% if line.operator_names %}
+                                    {{ line.operator_names }}
+                                {% else %}
+                                    <span class="text-muted">No operators assigned</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if line.active %}
+                                    <span class="badge bg-success">Active</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Inactive</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-light border mb-0">
+                No line assignments found.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

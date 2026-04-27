@@ -1,0 +1,20 @@
+{% extends "userbase.html" %}
+{% block title %}Result{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width: 760px;">
+  <div class="card shadow-sm border-0">
+    <div class="card-body p-5 text-center">
+      {% if resp.success %}
+        <div class="display-6 mb-2">✅ Success</div>
+      {% else %}
+        <div class="display-6 mb-2">⚠️ Failed</div>
+      {% endif %}
+      <p class="text-muted mb-4">{{ resp.message }}</p>
+
+      <div class="d-flex gap-2 justify-content-center flex-wrap">
+        <button class="btn btn-primary" onclick="{{ resp.goback_func }}">Go back</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,227 @@
+{% extends "userbase.html" %}
+{% block title %}Catch Records{% endblock %}
+{% set active_page = 'records' %}
+
+{% block content %}
+<section class="page-shell">
+    <div class="container">
+
+        <div class="page-topbar">
+            <h1 class="page-title">Catch Records</h1>
+            {% if session.get('role') == 'Operator' %}
+            <a href="{{ url_for('catch.catch_add') }}" class="btn btn-primary">+ Add Record</a>
+            {% endif %}
+        </div>
+
+        <!-- Filters -->
+        <div class="panel section-gap">
+            <div class="panel-header">
+                <h2 class="section-title">Filters</h2>
+                <p class="section-text">Narrow records by line, trap, species, status, or date range.</p>
+            </div>
+            <div class="panel-body">
+                <form method="get">
+                    <div class="row filter-row">
+                        <!-- Row 1 -->
+                        <div class="col-12 col-md-6 col-lg-3">
+                            <label class="form-label">Line</label>
+                            <select class="form-select" name="line_id">
+                                <option value="">All Lines</option>
+                                {% for l in lines %}
+                                <option value="{{ l.line_id }}" {% if line_id==l.line_id|string %}selected{% endif %}>
+                                    {{ l.line_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-6 col-lg-3">
+                            <label class="form-label">Trap Code</label>
+                            <input type="text" class="form-control" name="trap_code" value="{{ trap_code }}"
+                                placeholder="e.g. F001">
+                        </div>
+                        <div class="col-12 col-md-6 col-lg-3">
+                            <label class="form-label">Species</label>
+                            <select class="form-select" name="species_id">
+                                <option value="">All Species</option>
+                                {% for s in species %}
+                                <option value="{{ s.species_id }}" {% if species_id==s.species_id|string %}selected{%
+                                    endif %}>
+                                    {{ s.species_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-6 col-lg-3">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" name="status_id">
+                                <option value="">All Statuses</option>
+                                {% for s in statuses %}
+                                <option value="{{ s.status_id }}" {% if status_id==s.status_id|string %}selected{% endif
+                                    %}>
+                                    {{ s.status_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <!-- Row 2 -->
+                        <div class="col-12 col-md-6 col-lg-3">
+                            <label class="form-label">Date From</label>
+                            <input type="date" class="form-control" id="list_date_from" name="date_from" value="{{ date_from }}">
+                        </div>
+                        <div class="col-12 col-md-6 col-lg-3">
+                            <label class="form-label">Date To</label>
+                            <input type="date" class="form-control" id="list_date_to" name="date_to" value="{{ date_to }}">
+                            <div id="list_date_error" class="invalid-feedback" style="display:none;">Date From cannot be later than Date To.</div>
+                        </div>
+                        <div class="col-12 col-md-6 col-lg-3">
+                            <label class="form-label">Operator</label>
+                            <select class="form-select" name="operator_id">
+                                <option value="">All Operators</option>
+                                {% for op in operators %}
+                                <option value="{{ op.user_id }}" {% if operator_id==op.user_id|string %}selected{% endif
+                                    %}>
+                                    {{ op.operator_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-6 col-lg-3 d-flex align-items-end">
+                            <div class="filter-actions filter-actions-centered">
+                                <button type="submit" class="filter-btn btn-apply">Apply</button>
+                                <a href="{{ url_for('catch.catch_list') }}" class="filter-btn btn-reset">Reset</a>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Record List -->
+        <div class="panel">
+            <div class="panel-header d-flex justify-content-between align-items-start">
+                <div>
+                    <h2 class="section-title">Record List</h2>
+                    <p class="section-text mb-0">View and manage catch records for all traps.</p>
+                </div>
+                <div class="text-end">
+                    {% if page_result %}
+                    <p class="table-top-meta mt-1 mb-2">Page {{ page_result.page }} of {{ page_result.total }}</p>
+                    {% endif %}
+                    <form method="post" action="{{ url_for('catch.catch_download_csv') }}">
+                        <input type="hidden" name="line_id" value="{{ line_id }}">
+                        <input type="hidden" name="trap_code" value="{{ trap_code }}">
+                        <input type="hidden" name="species_id" value="{{ species_id }}">
+                        <input type="hidden" name="status_id" value="{{ status_id }}">
+                        <input type="hidden" name="operator_id" value="{{ operator_id }}">
+                        <input type="hidden" name="date_from" value="{{ date_from }}">
+                        <input type="hidden" name="date_to" value="{{ date_to }}">
+                        <button type="submit" class="btn btn-outline-success btn-sm">
+                            Download Filtered CSV
+                        </button>
+                    </form>
+                    <p class="small text-muted mt-2 mb-0">The CSV export uses the current filter conditions.</p>
+                </div>
+            </div>
+            <div class="panel-body">
+                {% if page_result and page_result.data %}
+                <div class="table-wrap">
+                    <table class="table table-hover align-middle mb-0 record-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Line</th>
+                                <th>Trap</th>
+                                <th>Species</th>
+                                <th>Status</th>
+                                <th>Strikes</th>
+                                <th>Operator</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in page_result.data %}
+                            <tr>
+                                <td>{{ r.date_checked.strftime('%d/%m/%Y %H:%M') }}</td>
+                                <td>{{ r.line_name }}</td>
+                                <td class="id-muted">{{ r.trap_code }}</td>
+                                <td>{{ 'No Species' if r.species_name == 'None' else r.species_name }}</td>
+                                <td>
+                                    <span class="badge-soft badge-active">{{ r.status_name }}</span>
+                                </td>
+                                <td>{{ r.strikes }}</td>
+                                <td>{{ r.operator_name }}</td>
+                                <td>
+                                    <div class="d-flex gap-1 flex-nowrap">
+                                        <a href="{{ url_for('catch.catch_detail', catch_id=r.catch_id) }}"
+                                            class="btn btn-outline-secondary btn-sm">View</a>
+                                        {% if r.operator_id == session.get('user_id') %}
+                                        {% if r.line_active and r.trap_active %}
+                                        <a href="{{ url_for('catch.catch_edit', catch_id=r.catch_id) }}?from=list"
+                                            class="btn btn-outline-primary btn-sm">Edit</a>
+                                        {% else %}
+                                        <span title="Cannot edit: the trap or line is no longer active." style="cursor:not-allowed;">
+                                            <button class="btn btn-outline-secondary btn-sm" disabled style="pointer-events:none;">Edit</button>
+                                        </span>
+                                        {% endif %}
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">No records found. Try adjusting your filters.</div>
+                {% endif %}
+
+                <!-- Pagination -->
+                {% if page_result and page_result.total and page_result.total > 1 %}
+                {% set page = page_result.page %}
+                {% set total_pages = page_result.total %}
+                <div class="pagination-shell">
+                    <nav aria-label="Records pagination">
+                        <ul class="pagination justify-content-center flex-wrap mb-0">
+                            {% if page > 1 %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                    href="?page={{ page - 1 }}&line_id={{ line_id }}&trap_code={{ trap_code }}&species_id={{ species_id }}&status_id={{ status_id }}&operator_id={{ operator_id }}&date_from={{ date_from }}&date_to={{ date_to }}">Previous</a>
+                            </li>
+                            {% else %}
+                            <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                            {% endif %}
+
+                            {% for p in range(page - 2, page + 3) %}
+                            {% if p >= 1 and p <= total_pages %} <li
+                                class="page-item {% if p == page %}active{% endif %}">
+                                <a class="page-link"
+                                    href="?page={{ p }}&line_id={{ line_id }}&trap_code={{ trap_code }}&species_id={{ species_id }}&status_id={{ status_id }}&operator_id={{ operator_id }}&date_from={{ date_from }}&date_to={{ date_to }}">{{
+                                    p }}</a>
+                                </li>
+                                {% endif %}
+                                {% endfor %}
+
+                                {% if page < total_pages %} <li class="page-item">
+                                    <a class="page-link"
+                                        href="?page={{ page + 1 }}&line_id={{ line_id }}&trap_code={{ trap_code }}&species_id={{ species_id }}&status_id={{ status_id }}&operator_id={{ operator_id }}&date_from={{ date_from }}&date_to={{ date_to }}">Next</a>
+                                    </li>
+                                    {% else %}
+                                    <li class="page-item disabled"><span class="page-link">Next</span></li>
+                                    {% endif %}
+                        </ul>
+                    </nav>
+                </div>
+                {% endif %}
+
+            </div>
+        </div>
+
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+initDateRangeFilter('list_date_from', 'list_date_to', 'list_date_error');
+</script>
+{% endblock %}

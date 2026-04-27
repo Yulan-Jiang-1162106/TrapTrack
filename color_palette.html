@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>TrapTrack — Components</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #ffffff;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 28px;
+    }
+
+    .canvas {
+      width: 580px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #5f6e68;
+      margin-bottom: 10px;
+    }
+
+    /* ─── BUTTONS ─── */
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 14px;
+      cursor: default;
+      white-space: nowrap;
+      font-family: 'Segoe UI', Arial, sans-serif;
+    }
+
+    .btn-primary {
+      background: #2e5d50;
+      color: #fff;
+      border: 1px solid #2e5d50;
+    }
+
+    .btn-outline-primary {
+      background: #fff;
+      color: #2e5d50;
+      border: 1px solid #2e5d50;
+    }
+
+    .btn-profile {
+      background: #f4f0ff;
+      color: #5b3cc4;
+      border: 1px solid #d7ccff;
+    }
+
+    .btn-activate {
+      background: #edf9f0;
+      color: #1d6b36;
+      border: 1px solid #b9e2c3;
+      font-weight: 750;
+    }
+
+    .btn-deactivate {
+      background: #fff4f2;
+      color: #b42318;
+      border: 1px solid #f3b5af;
+      font-weight: 750;
+    }
+
+    .btn-outline-danger {
+      background: #fff;
+      color: #dc3545;
+      border: 1px solid #dc3545;
+    }
+
+    .filter-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 750;
+      padding: 6px 16px;
+      cursor: default;
+      white-space: nowrap;
+      font-family: 'Segoe UI', Arial, sans-serif;
+    }
+
+    .btn-apply {
+      background: #2e5d50;
+      color: #fff;
+      border: 1px solid #2e5d50;
+      box-shadow: 0 2px 6px rgba(46, 93, 80, 0.12);
+    }
+
+    .btn-reset {
+      background: #fbfaf8;
+      color: #8b7568;
+      border: 1px solid #d3c6bf;
+    }
+
+    .eco-btn-main {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 0 18px;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: default;
+      background: #2f6655;
+      border: 1px solid #2f6655;
+      color: #fff;
+      box-shadow: 0 3px 8px rgba(34, 49, 44, 0.08);
+    }
+
+    .eco-btn-soft {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 0 18px;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: default;
+      background: #fff;
+      border: 1px solid #b8cbc2;
+      color: #2f6655;
+      box-shadow: 0 3px 8px rgba(34, 49, 44, 0.06);
+    }
+
+    /* ─── BADGES (exact from base.css .badge-soft) ─── */
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .badge-soft {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 96px;
+      padding: .42rem .85rem;
+      border-radius: 999px;
+      font-weight: 750;
+      font-size: .88rem;
+      border: 1px solid transparent;
+    }
+
+    .badge-admin {
+      background: #e2eaed;
+      border-color: #c1d0d6;
+      color: #2e6270;
+    }
+
+    .badge-operator {
+      background: #ece8e6;
+      border-color: #d4c9c3;
+      color: #745f54;
+    }
+
+    .badge-observer {
+      background: #e2ebe4;
+      border-color: #bed0c2;
+      color: #2b5d35;
+    }
+
+    .badge-active {
+      background: #e2ebe4;
+      border-color: #bed0c2;
+      color: #2b5d35;
+    }
+
+    .badge-inactive {
+      background: #e8ebec;
+      border-color: #cfd5d8;
+      color: #5d6770;
+    }
+
+    .eco-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: .35rem .75rem;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: .8rem;
+      background: #e4eeea;
+      border: 1px solid #c9d4ce;
+      color: #2e5d50;
+    }
+
+    /* ─── FORM CONTROLS ─── */
+    .form-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .form-select-s {
+      flex: 1;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid #b7c5bd;
+      background-color: #fff;
+      color: #22312c;
+      font-size: 12.5px;
+      padding: 0 32px 0 11px;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%232e5d50' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      background-size: 13px 9px;
+      cursor: default;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      outline: none;
+    }
+
+    .form-control-s {
+      flex: 1;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid #b7c5bd;
+      background-color: #fff;
+      color: #73807a;
+      font-size: 12.5px;
+      padding: 0 11px;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      outline: none;
+    }
+
+    /* ─── KPI CARD ─── */
+    .kpi-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .kpi-card {
+      flex: 1;
+      background: #fafcfa;
+      border: 1px solid #d9e2dc;
+      border-radius: 16px;
+      box-shadow: 0 4px 14px rgba(34, 49, 44, 0.04);
+      padding: 18px 16px;
+    }
+
+    .kpi-card-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .kpi-label {
+      color: #5f6e68;
+      font-size: .8rem;
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 2rem;
+      font-weight: 500;
+      line-height: 1;
+      color: #1b2521;
+      margin-bottom: 6px;
+    }
+
+    .kpi-note {
+      color: #64716b;
+      font-size: .75rem;
+      line-height: 1.3;
+    }
+
+    .kpi-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #e4eeea;
+      border: 1px solid #c9d4ce;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    /* ─── TABLE ─── */
+    .inner-panel {
+      border: 1px solid #c9d4ce;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #fafcfa;
+      box-shadow: 0 4px 14px rgba(34, 49, 44, 0.04);
+    }
+
+    .inner-panel-header {
+      padding: 12px 16px 8px;
+      border-bottom: 1px solid #dde5e0;
+    }
+
+    .inner-panel-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #22312c;
+    }
+
+    .record-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .record-table thead th {
+      background: #e4eeea;
+      color: #2e5d50;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 8px 12px;
+      text-align: left;
+      border-bottom: 0;
+    }
+
+    .record-table tbody td {
+      padding: 9px 12px;
+      border-bottom: 1px solid #dde5e0;
+      background: #fafcfa;
+      font-size: 11.5px;
+      color: #22312c;
+      vertical-align: middle;
+    }
+
+    .record-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .id-muted {
+      color: #394540;
+      font-weight: 750;
+    }
+
+    .btn-sm {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      cursor: default;
+      white-space: nowrap;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      margin-right: 4px;
+    }
+
+    .btn-sm-view {
+      background: #fff;
+      color: #8b7568;
+      border: 1px solid #d3c6bf;
+    }
+
+    .btn-sm-edit {
+      background: #fff;
+      color: #2e5d50;
+      border: 1px solid #2e5d50;
+    }
+
+    /* ─── COLOR PALETTE ─── */
+    .swatches {
+      display: flex;
+      border-radius: 12px;
+      overflow: hidden;
+      height: 100px;
+      box-shadow: 0 3px 10px rgba(34, 49, 44, 0.10);
+    }
+
+    .swatch {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 8px 10px;
+    }
+
+    .swatch-hex {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .swatch-name {
+      font-size: 8.5px;
+      font-weight: 500;
+      opacity: 0.72;
+      margin-top: 1px;
+    }
+
+    .light .swatch-hex,
+    .light .swatch-name {
+      color: #22312c;
+    }
+
+    .dark .swatch-hex,
+    .dark .swatch-name {
+      color: #ffffff;
+    }
+
+    /* divider */
+    .divider {
+      height: 1px;
+      background: #dde5e0;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="canvas">
+
+    <!-- Color Palette -->
+    <div>
+      <div class="section-label">Color Palette</div>
+      <div class="swatches">
+        <div class="swatch light" style="background:#eef2ef;">
+          <div class="swatch-hex">#EEF2EF</div>
+          <div class="swatch-name">Background</div>
+        </div>
+        <div class="swatch light" style="background:#fafcfa;">
+          <div class="swatch-hex">#FAFCFA</div>
+          <div class="swatch-name">Surface</div>
+        </div>
+        <div class="swatch light" style="background:#e4eeea;">
+          <div class="swatch-hex">#E4EEEA</div>
+          <div class="swatch-name">Primary Soft</div>
+        </div>
+        <div class="swatch dark" style="background:#2e5d50;">
+          <div class="swatch-hex">#2E5D50</div>
+          <div class="swatch-name">Primary</div>
+        </div>
+        <div class="swatch dark" style="background:#244a40;">
+          <div class="swatch-hex">#244A40</div>
+          <div class="swatch-name">Primary Dark</div>
+        </div>
+        <div class="swatch dark" style="background:#22312c;">
+          <div class="swatch-hex">#22312C</div>
+          <div class="swatch-name">Text</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Buttons -->
+    <div>
+      <div class="section-label">Buttons</div>
+      <div class="btn-group">
+        <span class="btn btn-primary">+ Add Record</span>
+        <span class="btn btn-outline-primary">Edit</span>
+        <span class="btn btn-profile">View Profile</span>
+        <span class="btn btn-activate">Activate</span>
+        <span class="btn btn-deactivate">Deactivate</span>
+        <span class="btn btn-outline-danger">Retire</span>
+      </div>
+      <div class="btn-group">
+        <span class="filter-btn btn-apply">Apply</span>
+        <span class="filter-btn btn-reset">Reset</span>
+        <span class="eco-btn-main">Manage Users</span>
+        <span class="eco-btn-soft">View Reports</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Badges -->
+    <div>
+      <div class="section-label">Badges</div>
+      <div class="badge-row">
+        <span class="badge-soft badge-admin">Admin</span>
+        <span class="badge-soft badge-operator">Operator</span>
+        <span class="badge-soft badge-observer">Observer</span>
+        <span class="badge-soft badge-active">Active</span>
+        <span class="badge-soft badge-inactive">Inactive</span>
+        <span class="eco-pill">🪤 TrapTrack</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Form Controls -->
+    <div>
+      <div class="section-label">Form Controls</div>
+      <div class="form-row">
+        <select class="form-select-s">
+          <option>All Lines</option>
+          <option>Battle Lake 001</option>
+        </select>
+        <input class="form-control-s" type="text" placeholder="Search records..." readonly>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- KPI Cards -->
+    <div>
+      <div class="section-label">Stat Cards</div>
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-card-inner">
+            <div>
+              <div class="kpi-label">Users</div>
+              <div class="kpi-value">26</div>
+              <div class="kpi-note">Registered accounts</div>
+            </div>
+            <div class="kpi-icon">👥</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-card-inner">
+            <div>
+              <div class="kpi-label">Traps</div>
+              <div class="kpi-value">29</div>
+              <div class="kpi-note">Locations recorded</div>
+            </div>
+            <div class="kpi-icon">🪤</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-card-inner">
+            <div>
+              <div class="kpi-label">Catch Records</div>
+              <div class="kpi-value">33</div>
+              <div class="kpi-note">Records stored</div>
+            </div>
+            <div class="kpi-icon">📝</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+  </div>
+</body>
+
+</html>

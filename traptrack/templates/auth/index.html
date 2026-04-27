@@ -1,0 +1,375 @@
+{% extends "userbase.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<style>
+    body {
+        min-height: 100vh;
+        background:
+                linear-gradient(rgba(8, 20, 12, 0.45), rgba(8, 20, 12, 0.45)),
+                url("/static/login_bg.jpg") center/cover no-repeat fixed;
+    }
+
+    .tt-page {
+        color: #1f2937;
+    }
+
+    .tt-navbar-space {
+        height: 12px;
+    }
+
+    .tt-hero {
+        padding: 5rem 0 4rem 0;
+    }
+
+    .tt-glass {
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(8px);
+        border-radius: 24px;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.18);
+    }
+
+    .tt-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        background: rgba(22, 101, 52, 0.1);
+        color: #166534;
+        border: 1px solid rgba(22, 101, 52, 0.15);
+        border-radius: 999px;
+        padding: .45rem .9rem;
+        font-size: .9rem;
+        font-weight: 600;
+    }
+
+    .tt-title {
+        font-size: 3rem;
+        font-weight: 800;
+        line-height: 1.1;
+        color: #111827;
+    }
+
+    .tt-subtitle {
+        font-size: 1.1rem;
+        color: #4b5563;
+        max-width: 640px;
+    }
+
+    .tt-btn-primary {
+        background: #166534;
+        border-color: #166534;
+        color: #fff;
+        font-weight: 600;
+        border-radius: 12px;
+        padding: .85rem 1.4rem;
+    }
+
+    .tt-btn-primary:hover {
+        background: #14532d;
+        border-color: #14532d;
+        color: #fff;
+    }
+
+    .tt-btn-secondary {
+        border-radius: 12px;
+        padding: .85rem 1.4rem;
+        font-weight: 600;
+    }
+
+    .tt-hero-panel {
+        background: linear-gradient(135deg, #14532d 0%, #2f855a 100%);
+        color: white;
+        border-radius: 22px;
+        padding: 1.75rem;
+        height: 100%;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+
+    .tt-panel-item {
+        background: rgba(255,255,255,0.10);
+        border: 1px solid rgba(255,255,255,0.14);
+        border-radius: 14px;
+        padding: .9rem 1rem;
+        margin-bottom: .9rem;
+    }
+
+    .tt-section {
+        padding: 2.25rem 0;
+    }
+
+    .tt-section-title {
+        font-size: 2rem;
+        font-weight: 800;
+        color: #111827;
+        margin-bottom: .75rem;
+        text-align: center;
+    }
+
+    .tt-section-sub {
+        text-align: center;
+        color: #6b7280;
+        max-width: 760px;
+        margin: 0 auto 2rem auto;
+    }
+
+    .tt-card {
+        border: 0;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        height: 100%;
+    }
+
+    .tt-icon {
+        width: 58px;
+        height: 58px;
+        border-radius: 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(22, 101, 52, 0.1);
+        font-size: 1.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .tt-stat-card {
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+        text-align: center;
+        padding: 1.5rem 1rem;
+        height: 100%;
+    }
+
+    .tt-stat-number {
+        font-size: 2rem;
+        font-weight: 800;
+        color: #166534;
+        margin-bottom: .35rem;
+    }
+
+    .tt-step {
+        position: relative;
+        border-radius: 20px;
+        background: #fff;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+        padding: 1.5rem;
+        height: 100%;
+    }
+
+    .tt-step-no {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: #166534;
+        color: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        margin-bottom: 1rem;
+    }
+
+    .tt-cta {
+        background: linear-gradient(135deg, #14532d 0%, #2f855a 100%);
+        color: #fff;
+        border-radius: 24px;
+        padding: 2rem;
+        box-shadow: 0 18px 40px rgba(0,0,0,0.14);
+    }
+
+    .tt-footer-note {
+        color: rgba(255,255,255,0.9);
+        font-size: .95rem;
+    }
+</style>
+
+<div class="tt-page">
+    <div class="container tt-navbar-space"></div>
+
+    <!-- Hero -->
+    <section class="tt-hero">
+        <div class="container">
+            <div class="tt-glass p-4 p-md-5">
+                <div class="row align-items-center g-4">
+                    <div class="col-lg-7">
+                        <div class="tt-badge mb-3">🪤 Trap Monitoring Platform</div>
+                        <h1 class="tt-title mb-3">TrapTrack</h1>
+                        <p class="tt-subtitle mb-4">
+                            A predator control record system for managing trap lines, recording catches,
+                            tracking field observations, and supporting biodiversity protection work.
+                        </p>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <a class="btn tt-btn-primary" href="/login">Log In</a>
+                            <a class="btn btn-outline-secondary tt-btn-secondary" href="/signup">Observer Sign Up</a>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-5">
+                        <div class="tt-hero-panel">
+                            <h5 class="fw-bold mb-3">What you can do</h5>
+
+                            <div class="tt-panel-item">
+                                <div class="fw-semibold">Manage trap lines</div>
+                                <div class="small opacity-75">Organise traps by line and location.</div>
+                            </div>
+
+                            <div class="tt-panel-item">
+                                <div class="fw-semibold">Record catch data</div>
+                                <div class="small opacity-75">Store species, bait type, status, and trap condition.</div>
+                            </div>
+
+                            <div class="tt-panel-item mb-0">
+                                <div class="fw-semibold">Support reporting</div>
+                                <div class="small opacity-75">Turn field records into useful summaries and insights.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Core features -->
+    <section class="tt-section">
+        <div class="container">
+            <h2 class="tt-section-title">Built for simple field recording</h2>
+            <p class="tt-section-sub">
+                TrapTrack helps users record trap checks, monitor trap activity, and keep predator control data organised and accessible.
+            </p>
+
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="card tt-card p-4">
+                        <div class="tt-icon">📍</div>
+                        <h5 class="fw-bold">Trap Line Management</h5>
+                        <p class="text-muted mb-0">
+                            Create and manage lines, assign traps, and keep field structure clear and consistent.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card tt-card p-4">
+                        <div class="tt-icon">📝</div>
+                        <h5 class="fw-bold">Catch Recording</h5>
+                        <p class="text-muted mb-0">
+                            Record trap checks, sprung status, catch details, rebaiting, strikes, and incidental observations.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card tt-card p-4">
+                        <div class="tt-icon">📊</div>
+                        <h5 class="fw-bold">Data Summaries</h5>
+                        <p class="text-muted mb-0">
+                            Review organised records to understand patterns, compare lines, and support ongoing control work.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats -->
+    <section class="tt-section">
+        <div class="container">
+            <h2 class="tt-section-title">Track the bigger picture</h2>
+            <p class="tt-section-sub">
+                Use your system data to support better monitoring, clearer records, and better-informed decisions.
+            </p>
+
+            <div class="row g-4">
+                <div class="col-md-3">
+                    <div class="tt-stat-card">
+                        <div class="tt-stat-number">Lines</div>
+                        <div class="text-muted">Organised field routes</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="tt-stat-card">
+                        <div class="tt-stat-number">Traps</div>
+                        <div class="text-muted">Tracked by location</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="tt-stat-card">
+                        <div class="tt-stat-number">Catches</div>
+                        <div class="text-muted">Recorded consistently</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="tt-stat-card">
+                        <div class="tt-stat-number">Reports</div>
+                        <div class="text-muted">Useful project insight</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Steps -->
+    <section class="tt-section">
+        <div class="container">
+            <h2 class="tt-section-title">Get started in three steps</h2>
+            <p class="tt-section-sub">
+                Set up your project structure, enter trap data, and build a reliable record system for predator control work.
+            </p>
+
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="tt-step">
+                        <div class="tt-step-no">1</div>
+                        <h5 class="fw-bold">Set up users and lines</h5>
+                        <p class="text-muted mb-0">
+                            Create accounts, assign roles, and organise field operations by line.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="tt-step">
+                        <div class="tt-step-no">2</div>
+                        <h5 class="fw-bold">Add trap records</h5>
+                        <p class="text-muted mb-0">
+                            Save trap details, status, bait information, catches, and observations.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="tt-step">
+                        <div class="tt-step-no">3</div>
+                        <h5 class="fw-bold">Review progress</h5>
+                        <p class="text-muted mb-0">
+                            Use the collected data to monitor work completed and understand field trends.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="tt-section pb-5">
+        <div class="container">
+            <div class="tt-cta text-center">
+                <h2 class="fw-bold mb-2">Ready to use TrapTrack?</h2>
+                <p class="tt-footer-note mb-4">
+                    Log in to manage your predator control records or create an observer account to get started.
+                </p>
+
+                <div class="d-flex justify-content-center flex-wrap gap-2">
+                    <a class="btn btn-light fw-semibold px-4 py-2" href="/login">Log In</a>
+                    <a class="btn btn-outline-light fw-semibold px-4 py-2" href="/signup">Sign Up</a>
+                </div>
+
+                <div class="mt-4 small tt-footer-note">
+                    Developed by <span class="fw-semibold">Wu Shuang</span> • <span class="fw-semibold">1168186</span>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

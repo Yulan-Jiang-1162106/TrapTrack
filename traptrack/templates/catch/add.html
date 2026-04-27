@@ -1,0 +1,222 @@
+{% extends "userbase.html" %}
+{% block title %}Add Catch Record{% endblock %}
+{% set active_page = 'records' %}
+
+{% block content %}
+<div class="container py-4">
+
+    <div class="d-flex align-items-center justify-content-between mb-1">
+        <h1 class="fw-bold mb-0" style="font-size:2rem;">Add Catch Record</h1>
+        <a href="{{ url_for('catch.catch_list') }}" class="btn btn-outline-secondary btn-sm">Back</a>
+    </div>
+    <p class="text-muted mb-4">Fill in the details below to record a new trap catch.</p>
+
+    {% if error %}
+    <div class="alert alert-danger rounded-3">{{ error }}</div>
+    {% endif %}
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+            <form method="post">
+                <div class="row g-4">
+
+                    <!-- Left column -->
+                    <div class="col-md-7">
+                        <div class="row g-3">
+
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Line <span class="text-danger">*</span></label>
+                                <select class="form-select" id="line_id" name="line_id" required
+                                    onchange="loadTraps(this.value)">
+                                    <option value="">-- Select Line --</option>
+                                    {% for l in lines %}
+                                    <option value="{{ l.line_id }}" {% if selected_line_id and
+                                        l.line_id|string==selected_line_id|string %}selected{% endif %}>{{ l.line_name
+                                        }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Trap Code <span
+                                        class="text-danger">*</span></label>
+                                <select class="form-select" id="trap_id" name="trap_id" required>
+                                    <option value="">-- Select Line First --</option>
+                                </select>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Date Checked <span
+                                        class="text-danger">*</span></label>
+                                <input type="datetime-local" class="form-control" name="date_checked" value="{{ now }}"
+                                    max="{{ now }}" required>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Status <span class="text-danger">*</span></label>
+                                <select class="form-select" name="status_id" required>
+                                    {% for st in statuses %}
+                                    <option value="{{ st.status_id }}">{{ st.status_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Notes</label>
+                                <textarea class="form-control" name="notes" rows="4"
+                                    placeholder="Any observations or comments..."></textarea>
+                            </div>
+
+
+                        </div>
+                    </div>
+
+                    <!-- Right column -->
+                    <div class="col-md-5">
+                        <div class="bg-light rounded-3 p-3 h-100">
+                            <div class="row g-3">
+
+                                <!-- 1. Strikes & Rebaited (triggers) -->
+                                <div class="col-6">
+                                    <label class="form-label fw-semibold">Strikes <span
+                                            class="text-danger">*</span></label>
+                                    <input type="number" class="form-control" id="strikes" name="strikes" min="0"
+                                        value="0" required onchange="onStrikesChange(this.value)">
+                                    <div class="form-text">Minimum value: 0</div>
+                                </div>
+
+                                <div class="col-6">
+                                    <label class="form-label fw-semibold">Rebaited <span
+                                            class="text-danger">*</span></label>
+                                    <select class="form-select" id="rebaited" name="rebaited" required
+                                        onchange="onRebaitedChange(this.value)">
+                                        <option value="true">Yes</option>
+                                        <option value="false">No</option>
+                                    </select>
+                                </div>
+
+                                <!-- 2. Catch details: shown when strikes > 0 -->
+                                <div class="col-12" id="no_catch_info">
+                                    <div class="alert alert-secondary py-2 mb-0 small">
+                                        Strikes is 0, no catch recorded. Species, Sex and Maturity are not required.
+                                    </div>
+                                </div>
+
+                                <div id="catch_fields" style="display:none;" class="col-12">
+                                    <div class="row g-3">
+                                        <div class="col-12">
+                                            <label class="form-label fw-semibold">Species Caught <span
+                                                    class="text-danger">*</span></label>
+                                            <select class="form-select" id="species_id" name="species_id">
+                                                <option value="">-- Select Species --</option>
+                                                {% for s in species %}
+                                                {% if s.species_name != 'None' %}
+                                                <option value="{{ s.species_id }}">{{ s.species_name }}</option>
+                                                {% endif %}
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label fw-semibold">Sex</label>
+                                            <select class="form-select" id="sex" name="sex">
+                                                <option value="">-- None --</option>
+                                                <option value="Male">Male</option>
+                                                <option value="Female">Female</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label fw-semibold">Maturity</label>
+                                            <select class="form-select" id="maturity" name="maturity">
+                                                <option value="">-- None --</option>
+                                                <option value="Juvenile">Juvenile</option>
+                                                <option value="Adult">Adult</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 3. Bait type: shown when rebaited = Yes -->
+                                <div class="col-12" id="no_bait_info" style="display:none;">
+                                    <div class="alert alert-secondary py-2 mb-0 small">
+                                        Rebaited is No, Bait Type will be recorded as None.
+                                    </div>
+                                </div>
+
+                                <div class="col-12" id="bait_field">
+                                    <label class="form-label fw-semibold">Bait Type <span
+                                            class="text-danger">*</span></label>
+                                    <select class="form-select" id="bait_id" name="bait_id">
+                                        {% for b in baits %}
+                                        {% if b.bait_name != 'None' %}
+                                        <option value="{{ b.bait_id }}">{{ b.bait_name }}</option>
+                                        {% endif %}
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <!-- 4. Trap Condition -->
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold">Trap Condition <span
+                                            class="text-danger">*</span></label>
+                                    <select class="form-select" name="condition_id" required>
+                                        {% for c in conditions %}
+                                        <option value="{{ c.condition_id }}">{{ c.condition_name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+                <!-- <p class="text-muted small mb-0"><span class="text-danger">*</span> Required fields</p> -->
+                <!-- Action buttons -->
+                <div class="d-flex justify-content-center align-items-center gap-2 mt-4 pt-3 border-top">
+                    <a href="{{ url_for('catch.catch_list') }}" class="btn btn-outline-secondary px-4">Cancel</a>
+                    <button type="submit" class="btn btn-success px-5 fw-bold">Save Record</button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const NONE_SPECIES_ID = "{{ none_species_id }}";
+    const SELECTED_TRAP_ID = "{{ selected_trap_id or '' }}";
+
+    function loadTraps(lineId, preselectTrapId) {
+        const trapSelect = document.getElementById("trap_id");
+        trapSelect.innerHTML = '<option value="">Loading...</option>';
+
+        if (!lineId) {
+            trapSelect.innerHTML = '<option value="">-- Select Line First --</option>';
+            return;
+        }
+        fetch(`/api/traps?line_id=${lineId}`)
+            .then(r => r.json())
+            .then(data => {
+                trapSelect.innerHTML = '<option value="">-- Select Trap --</option>';
+                data.forEach(t => {
+                    const selected = preselectTrapId && String(t.trap_id) === String(preselectTrapId) ? ' selected' : '';
+                    trapSelect.innerHTML += `<option value="${t.trap_id}"${selected}>${t.trap_code}</option>`;
+                });
+            });
+    }
+
+    // Set correct initial state on page load
+    document.addEventListener("DOMContentLoaded", function () {
+        onStrikesChange(document.getElementById("strikes").value);
+        onRebaitedChange(document.getElementById("rebaited").value);
+
+        // Restore trap dropdown if line was previously selected (e.g. after validation error)
+        const lineId = document.getElementById("line_id").value;
+        if (lineId) {
+            loadTraps(lineId, SELECTED_TRAP_ID);
+        }
+    });
+</script>
+{% endblock %}

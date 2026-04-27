@@ -1,0 +1,176 @@
+{% extends "userbase.html" %}
+{% block title %}Operator Profile{% endblock %}
+{% set active_page = 'admin_users' %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 1000px;">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <h1 class="h3 mb-0">Operator Profile</h1>
+        <a class="btn btn-outline-secondary btn-sm"
+           href="{{ url_for('admin_users.admin_users_list') }}">
+            Back to Users
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-4">
+            <h2 class="h5 mb-3">Basic Information</h2>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Username</label>
+                    <input class="form-control" value="{{ user.username }}" disabled>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Role</label>
+                    <input class="form-control" value="{{ user.role }}" disabled>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">First Name</label>
+                    <input class="form-control" value="{{ user.first_name }}" disabled>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Last Name</label>
+                    <input class="form-control" value="{{ user.last_name }}" disabled>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Email</label>
+                    <input class="form-control" value="{{ user.email }}" disabled>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Phone</label>
+                    <input class="form-control" value="{{ user.phone or 'No phone number' }}" disabled>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Emergency Contact</label>
+                    <input class="form-control" value="{{ user.emergency_contact or 'No emergency contact' }}" disabled>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Status</label>
+                    <input class="form-control" value="{{ 'Active' if user.active else 'Inactive' }}" disabled>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-4">
+            <h2 class="h5 mb-3">Assigned Lines</h2>
+
+            {% if assigned_lines and assigned_lines|length > 0 %}
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Line ID</th>
+                        <th>Line Name</th>
+                        <th>Description</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for line in assigned_lines %}
+                    <tr>
+                        <td>{{ line.line_id }}</td>
+                        <td>{{ line.line_name }}</td>
+                        <td>{{ line.description or 'No description' }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-info mb-0">
+                This operator has no assigned lines.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-4">
+            <h2 class="h5 mb-3">Recent Trap Catch Records</h2>
+
+            {% if recent_trap_catches and recent_trap_catches|length > 0 %}
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Trap</th>
+                        <th>Line</th>
+                        <th>Species</th>
+                        <th>Status</th>
+                        <th>Notes</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for record in recent_trap_catches %}
+                    <tr>
+                        <td>{{ record.activity_date or record.date_checked }}</td>
+                        <td>{{ record.trap_code or 'N/A' }}</td>
+                        <td>{{ record.line_name or 'N/A' }}</td>
+                        <td>{{ record.species_name or 'N/A' }}</td>
+                        <td>{{ record.status_name or 'N/A' }}</td>
+                        <td>{{ record.notes or 'No notes' }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-info mb-0">
+                This operator has no recent trap catch records.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+            <h2 class="h5 mb-3">Recent Incidental Sightings</h2>
+
+            {% if recent_incidental_sightings and recent_incidental_sightings|length > 0 %}
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Line</th>
+                        <th>Observation Type</th>
+                        <th>Species</th>
+                        <th>Count</th>
+                        <th>Notes</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for sighting in recent_incidental_sightings %}
+                    <tr>
+                        <td>{{ sighting.activity_date or sighting.date_observed }}</td>
+                        <td>{{ sighting.line_name or 'N/A' }}</td>
+                        <td>{{ sighting.observation_name or 'N/A' }}</td>
+                        <td>{{ sighting.species_name or 'N/A' }}</td>
+                        <td>{{ sighting.count or 0 }}</td>
+                        <td>{{ sighting.notes or 'No notes' }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-info mb-0">
+                This operator has no recent incidental sightings.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}

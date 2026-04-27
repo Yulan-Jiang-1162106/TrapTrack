@@ -1,0 +1,36 @@
+ {# added by frank#}
+{% extends "userbase.html" %}
+{% block title %}Trap Knowledge{% endblock %}
+{% set active_page = 'knowledge' %}
+
+{% block content %}
+<section class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="mb-1">Trap Knowledge</h1>
+            <p class="text-muted mb-0">
+                Learn about common trap types used in predator control.
+            </p>
+        </div>
+        <a href="/" class="btn btn-outline-secondary">Back</a>
+    </div>
+
+    <div class="row g-4">
+        {% for trap in trap_knowledge %}
+        <div class="col-12 col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h4 class="card-title">{{ trap.name }}</h4>
+                    <p class="text-muted">{{ trap.description }}</p>
+                    <p class="text-muted">{{ trap.apa }}</p>
+                    <video class="w-100 rounded" controls preload="metadata">
+                        <source src="{{ url_for('static', filename=trap.video) }}" type="video/mp4">
+                        Your browser does not support the video tag.
+                    </video>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,336 @@
+{% extends "userbase.html" %}
+
+{% block title %}Edit Trap{% endblock %}
+{% set active_page = 'traps' %}
+
+{% block content %}
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+
+<section class="page-shell">
+    <div class="container">
+        <div class="page-topbar">
+            <div>
+                <h1 class="page-title">Edit Trap</h1>
+                <p class="section-text mb-0">Update trap details or move its location on the map.</p>
+            </div>
+        {% if request.args.get('from_page') == 'line' %}
+            <a href="{{ url_for('admin_lines.admin_line_detail', line_id=trap.line_id) }}" class="btn btn-outline-secondary">Back to Line</a>
+        {% else %}
+            <a href="{{ url_for('trap.trap_list_all') }}" class="btn btn-outline-secondary">Back to Traps</a>
+        {% endif %}
+    </div>
+
+        <div class="panel">
+        <div class="panel-header">
+            <h2 class="section-title">Trap Details</h2>
+        </div>
+        <div class="panel-body">
+            {% if error %}
+            <div class="alert alert-danger">{{ error }}</div>
+            {% endif %}
+
+            <div class="row g-4">
+                <div class="col-lg-5">
+                    <form method="post" id="editTrapForm">
+                        <div class="mb-3">
+                            <label class="form-label">Trap Code</label>
+                            <input type="text" name="trap_code" class="form-control" value="{{ trap.trap_code }}" readonly>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Trap Type</label>
+                            <select name="trap_type_id" class="form-select" required>
+                                {% for trap_type in trap_types %}
+                                <option value="{{ trap_type.trap_type_id }}" {% if trap.trap_type_id == trap_type.trap_type_id %}selected{% endif %}>
+                                    {{ trap_type.trap_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Line ID</label>
+                            <input type="text" class="form-control" value="{{ trap.line_id }}" disabled>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Latitude</label>
+                            <input type="text" id="latitude" name="latitude" class="form-control" value="{{ trap.latitude }}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Longitude</label>
+                            <input type="text" id="longitude" name="longitude" class="form-control" value="{{ trap.longitude }}" required>
+                        </div>
+
+                        <button type="submit" class="btn btn-outline-primary btn-sm">Save Changes</button>
+                        <a href="{{ url_for('trap.trap_view', trap_id=trap.trap_id) }}" class="btn btn-outline-secondary btn-sm">Cancel</a>
+                    </form>
+                </div>
+
+                <div class="col-lg-7">
+                    <div id="trap-map" style="height: 520px; border-radius: 12px; overflow: hidden;"></div>
+                    <p class="text-muted mt-2 mb-0">Click on the map to update the trap coordinates.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+</section>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
+
+<script>
+
+const activeTrapIcon = new L.Icon({
+    iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-blue.png",
+    shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+    iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+});
+const retiredTrapIcon = new L.Icon({
+    iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-grey.png",
+    shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+    iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+});
+const editingTrapIcon = new L.Icon({
+    iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png",
+    shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+    iconSize: [25, 41],
+    iconAnchor: [12, 41],
+    popupAnchor: [1, -34],
+    shadowSize: [41, 41]
+});
+
+const currentTrapId = {{ trap.trap_id }};
+let selectedLine = null;
+
+fetch(`/trap/line-map/{{ trap.line_id }}`)
+    .then(r => r.json())
+    .then(data => {
+        selectedLine = data && data.line_id ? data : null;
+        marker.on('dragend', function (event) {
+            const pos = event.target.getLatLng();
+
+            if (!isInsideBoundary(pos.lat, pos.lng)) {
+                alert("Trap must stay inside the line boundary.");
+                updateTrapPosition(trapLat, trapLng);
+                return;
+            }
+
+            updateTrapPosition(pos.lat, pos.lng);
+        });
+
+        document.getElementById('latitude').addEventListener('change', handleCoordinateInput);
+        document.getElementById('longitude').addEventListener('change', handleCoordinateInput);
+
+        drawSelectedLine();
+    });
+const trapLat = {{ trap.latitude|tojson }};
+const trapLng = {{ trap.longitude|tojson }};
+const originalTrapTypeId = "{{ trap.trap_type_id }}";
+const originalLat = Number(trapLat).toFixed(6);
+const originalLng = Number(trapLng).toFixed(6);
+
+
+const map = L.map('trap-map').setView([trapLat, trapLng], 16);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap'
+}).addTo(map);
+
+const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap'
+});
+
+const satelliteLayer = L.tileLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    {
+        maxZoom: 19,
+        attribution: 'Tiles &copy; Esri'
+    }
+);
+
+streetLayer.addTo(map);
+const baseMaps = {
+    "Street": streetLayer,
+    "Satellite": satelliteLayer
+};
+
+L.control.layers(baseMaps, null, {
+    position: 'topright'
+}).addTo(map);
+
+
+
+const editTrapIcon = new L.Icon({
+    iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png",
+    shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+    iconSize: [25, 41],
+    iconAnchor: [12, 41],
+    popupAnchor: [1, -34],
+    shadowSize: [41, 41]
+});
+
+let marker = L.marker([trapLat, trapLng], {
+    icon: editTrapIcon,
+    draggable: true
+}).addTo(map);
+
+
+let lineLayers = [];
+
+function drawSelectedLine() {
+    lineLayers.forEach(layer => map.removeLayer(layer));
+    lineLayers = [];
+
+    if (!selectedLine) return;
+
+    if (selectedLine.boundary_geojson) {
+        const boundaryLayer = L.geoJSON(selectedLine.boundary_geojson, {
+            style: { color: '#2563eb', weight: 2, fillOpacity: 0.08 }
+        }).addTo(map);
+        lineLayers.push(boundaryLayer);
+    }
+
+    if (selectedLine.track_geojson) {
+        const trackLayer = L.geoJSON(selectedLine.track_geojson, {
+            style: { color: '#d9485f', weight: 4 }
+        }).addTo(map);
+        lineLayers.push(trackLayer);
+    }
+
+        if (selectedLine.existing_traps) {
+        selectedLine.existing_traps.forEach(function(trap) {
+            if (trap.trap_id === currentTrapId) return;
+            const trapMarker = L.marker([trap.latitude, trap.longitude], {
+                icon: trap.active ? activeTrapIcon : retiredTrapIcon
+            }).addTo(map);
+            trapMarker.bindPopup(trap.trap_code);
+            lineLayers.push(trapMarker);
+        });
+    }
+
+    if (lineLayers.length) {
+        const group = L.featureGroup([...lineLayers, marker]);
+        map.fitBounds(group.getBounds().pad(0.15));
+    }
+}
+
+
+
+
+function getBoundaryGeojson() {
+    if (!selectedLine || !selectedLine.boundary_geojson) {
+        return null;
+    }
+
+    let boundary = selectedLine.boundary_geojson;
+
+    if (typeof boundary === "string") {
+        boundary = JSON.parse(boundary);
+    }
+
+    return boundary;
+}
+
+function isInsideBoundary(lat, lng) {
+    const boundary = getBoundaryGeojson();
+
+    if (!boundary) {
+        return true;
+    }
+
+    const point = turf.point([lng, lat]);
+
+    if (boundary.type === "FeatureCollection") {
+        return boundary.features.some(function(feature) {
+            return feature.geometry &&
+                (feature.geometry.type === "Polygon" || feature.geometry.type === "MultiPolygon") &&
+                turf.booleanPointInPolygon(point, feature);
+        });
+    }
+
+    const polygon = boundary.type === "Feature" ? boundary : turf.feature(boundary);
+    return turf.booleanPointInPolygon(point, polygon);
+}
+
+function updateTrapPosition(lat, lng) {
+    marker.setLatLng([lat, lng]);
+
+    document.getElementById('latitude').value = Number(lat).toFixed(6);
+    document.getElementById('longitude').value = Number(lng).toFixed(6);
+
+    map.panTo([lat, lng]);
+}
+
+function handleCoordinateInput() {
+    const latInput = document.getElementById('latitude');
+    const lngInput = document.getElementById('longitude');
+
+    const latValue = latInput.value.trim();
+    const lngValue = lngInput.value.trim();
+
+    if (latValue === "" || lngValue === "") {
+        return;
+    }
+
+    const lat = parseFloat(latValue);
+    const lng = parseFloat(lngValue);
+
+    if (Number.isNaN(lat) || Number.isNaN(lng)) {
+        alert("Please enter valid numeric latitude and longitude.");
+        updateTrapPosition(marker.getLatLng().lat, marker.getLatLng().lng);
+        return;
+    }
+
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+        alert("Latitude or longitude is out of range.");
+        updateTrapPosition(marker.getLatLng().lat, marker.getLatLng().lng);
+        return;
+    }
+
+    if (!isInsideBoundary(lat, lng)) {
+        alert("Trap must be placed inside the line boundary.");
+        updateTrapPosition(marker.getLatLng().lat, marker.getLatLng().lng);
+        return;
+    }
+
+    updateTrapPosition(lat, lng);
+}
+
+
+map.on('click', function (e) {
+    if (!isInsideBoundary(e.latlng.lat, e.latlng.lng)) {
+        alert("Trap must be placed inside the line boundary.");
+        return;
+    }
+
+    updateTrapPosition(e.latlng.lat, e.latlng.lng);
+});
+
+
+document.getElementById('editTrapForm').addEventListener('submit', function (e) {
+    const currentTrapTypeId = document.querySelector('select[name="trap_type_id"]').value;
+    const currentLat = Number(document.getElementById('latitude').value).toFixed(6);
+    const currentLng = Number(document.getElementById('longitude').value).toFixed(6);
+
+    if (
+        currentTrapTypeId === originalTrapTypeId &&
+        currentLat === originalLat &&
+        currentLng === originalLng
+    ) {
+        e.preventDefault();
+        alert("No changes detected.");
+    }
+});
+
+
+
+</script>
+{% endblock %}
